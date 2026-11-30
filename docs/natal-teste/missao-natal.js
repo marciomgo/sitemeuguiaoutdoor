@@ -471,12 +471,12 @@ function iniciarBloco() {
       s.visible = true; s.position.set(ux * dist, 0.12, uz * dist); s.rotation.y = -rumo; s.scale.setScalar(1 + 0.15 * Math.sin(t * 5 - k)); s.userData.mats.forEach((mt, j) => { mt.opacity = aparece * (j ? 1 : 0.75); });
     });
   }
-  // O DOM, AMIGO DO MINEU (folha de 4 quadros de costas feita pelo Marcio em outra IA em 30/11; fundo verde recortado; o passo direito e o esquerdo com as pernas de tras espelhadas): anda ao lado dele, a direita. Andando alterna as duas passadas; parado abana o rabo.
+  // O DONZITO, AMIGO DO MINEU (folha de 4 quadros de costas feita pelo Marcio em outra IA em 30/11; fundo verde recortado; o passo direito e o esquerdo com as pernas de tras espelhadas): anda ao lado dele, a direita. Andando alterna as duas passadas; parado abana o rabo.
   const QUADROS = { parado: 'cao-parado', andar1: 'cao-andar-1', andar2: 'cao-andar-2', rabo: 'cao-rabo', sentaE: 'cao-sentado-esq', sentaM: 'cao-sentado-meio', sentaD: 'cao-sentado-dir' };
   function ligarCachorro() {
     if (M.cachorro) return;
     const e = document.createElement('div'); e.className = 'nt-cao'; e.style.zIndex = 99999;
-    const imgs = {}; Object.keys(QUADROS).forEach((k) => { const im = document.createElement('img'); im.alt = k.indexOf('senta') === 0 ? '' : 'Dom'; if (k.indexOf('senta') !== 0) im.className = 'em-pe'; im.src = IMG(QUADROS[k]); im.style.display = k === 'parado' ? '' : 'none'; e.appendChild(im); imgs[k] = im; });
+    const imgs = {}; Object.keys(QUADROS).forEach((k) => { const im = document.createElement('img'); im.alt = k.indexOf('senta') === 0 ? '' : 'Donzito'; if (k.indexOf('senta') !== 0) im.className = 'em-pe'; im.src = IMG(QUADROS[k]); im.style.display = k === 'parado' ? '' : 'none'; e.appendChild(im); imgs[k] = im; });
     const mk = new maplibregl.Marker({ element: e, anchor: 'bottom', pitchAlignment: 'viewport', rotationAlignment: 'viewport' }).setLngLat([POS.lng, POS.lat]).addTo(mapa);
     const c = M.cachorro = { el: e, mk, imgs, lat: null, lng: null, antes: 0, atual: 'parado', passo: 0, h: 0, quieto: 9 }; // quieto = ha quantos segundos esta parado
     (function quadro(agora) {
