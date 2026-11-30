@@ -486,7 +486,9 @@ function iniciarBloco() {
         if (liga) {
           const dt = Math.min(0.1, Math.max(0.001, (agora - (c.antes || agora - 16)) / 1000)); c.antes = agora;
           // tamanho e lugar relativos ao Mineu na TELA: assim ele fica sempre do lado, em qualquer zoom ou inclinacao
-          const hm = (typeof elMineu !== 'undefined' && elMineu.querySelector('.corpo img') && elMineu.querySelector('.corpo img').getBoundingClientRect().height) || 110;
+          /* mede o desenho PARADO do Mineu; andando/atirando ele fica escondido (altura 0): guarda a ultima medida, para o Donzito nao crescer */
+          const parada = typeof elMineu !== 'undefined' && elMineu.querySelector('.corpo img'), medida = parada ? parada.getBoundingClientRect().height : 0; if (medida > 20) c.hm = medida;
+          const hm = c.hm || 95;
           const h = Math.max(56, Math.min(170, hm * 0.84)); if (Math.abs(h - c.h) > 1) { c.h = h; e.style.height = h + 'px'; e.style.width = (h * 240 / 420) + 'px'; }
           const p = mapa.project([POS.lng, POS.lat]), alvo = mapa.unproject([p.x + hm * 0.55, p.y + hm * 0.07]);
           if (c.lat === null || Math.hypot((alvo.lat - c.lat) * 111320, (alvo.lng - c.lng) * 111320 * Math.cos(POS.lat * rad)) > 12) { c.lat = alvo.lat; c.lng = alvo.lng; }
