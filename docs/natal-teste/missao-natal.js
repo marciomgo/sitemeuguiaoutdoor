@@ -472,13 +472,13 @@ function iniciarBloco() {
     });
   }
   // O AMIGO DO MINEU (folha de 4 quadros de costas feita pelo Marcio em outra IA em 30/11; fundo verde recortado; o passo direito e o esquerdo com as pernas de tras espelhadas): anda ao lado dele, a direita. Andando alterna as duas passadas; parado abana o rabo.
-  const QUADROS = { parado: 'cao-parado', andar1: 'cao-andar-1', andar2: 'cao-andar-2', rabo: 'cao-rabo' };
+  const QUADROS = { parado: 'cao-parado', andar1: 'cao-andar-1', andar2: 'cao-andar-2', rabo: 'cao-rabo', sentaE: 'cao-sentado-esq', sentaM: 'cao-sentado-meio', sentaD: 'cao-sentado-dir' };
   function ligarCachorro() {
     if (M.cachorro) return;
     const e = document.createElement('div'); e.className = 'nt-cao'; e.style.zIndex = 99999;
     const imgs = {}; Object.keys(QUADROS).forEach((k) => { const im = document.createElement('img'); im.alt = ''; im.src = IMG(QUADROS[k]); im.style.display = k === 'parado' ? '' : 'none'; e.appendChild(im); imgs[k] = im; });
     const mk = new maplibregl.Marker({ element: e, anchor: 'bottom', pitchAlignment: 'viewport', rotationAlignment: 'viewport' }).setLngLat([POS.lng, POS.lat]).addTo(mapa);
-    const c = M.cachorro = { el: e, mk, imgs, lat: null, lng: null, antes: 0, atual: 'parado', passo: 0, h: 0 };
+    const c = M.cachorro = { el: e, mk, imgs, lat: null, lng: null, antes: 0, atual: 'parado', passo: 0, h: 0, quieto: 9 }; // quieto = ha quantos segundos esta parado
     (function quadro(agora) {
       try {
         const liga = typeof jogoIniciado !== 'undefined' && jogoIniciado && !(typeof satelite !== 'undefined' && satelite);
@@ -487,13 +487,15 @@ function iniciarBloco() {
           const dt = Math.min(0.1, Math.max(0.001, (agora - (c.antes || agora - 16)) / 1000)); c.antes = agora;
           // tamanho e lugar relativos ao Mineu na TELA: assim ele fica sempre do lado, em qualquer zoom ou inclinacao
           const hm = (typeof elMineu !== 'undefined' && elMineu.querySelector('.corpo img') && elMineu.querySelector('.corpo img').getBoundingClientRect().height) || 110;
-          const h = Math.max(56, Math.min(170, hm * 0.84)); if (Math.abs(h - c.h) > 1) { c.h = h; e.style.height = h + 'px'; e.style.width = (h * 196 / 420) + 'px'; }
+          const h = Math.max(56, Math.min(170, hm * 0.84)); if (Math.abs(h - c.h) > 1) { c.h = h; e.style.height = h + 'px'; e.style.width = (h * 240 / 420) + 'px'; }
           const p = mapa.project([POS.lng, POS.lat]), alvo = mapa.unproject([p.x + hm * 0.55, p.y + hm * 0.07]);
           if (c.lat === null || Math.hypot((alvo.lat - c.lat) * 111320, (alvo.lng - c.lng) * 111320 * Math.cos(POS.lat * rad)) > 12) { c.lat = alvo.lat; c.lng = alvo.lng; }
           const k = 1 - Math.exp(-5.5 * dt), de = (alvo.lng - c.lng) * k * 111320 * Math.cos(POS.lat * rad), dn = (alvo.lat - c.lat) * k * 111320;
           c.lat += dn / 111320; c.lng += de / (111320 * Math.cos(POS.lat * rad)); mk.setLngLat([c.lng, c.lat]);
           const andando = Math.hypot(de, dn) / dt > 0.5;
-          const novo = andando ? ['andar1', 'parado', 'andar2', 'parado'][Math.floor(agora / 140) % 4] : (Math.floor(agora / 260) % 2 ? 'rabo' : 'parado');
+          c.quieto = andando ? 0 : c.quieto + dt;
+          // andando: passadas · parou agora: em pe abanando · parado ha mais de 1,2 s: SENTA e abana o rabo de um lado ao outro
+          const novo = andando ? ['andar1', 'parado', 'andar2', 'parado'][Math.floor(agora / 140) % 4] : c.quieto < 1.2 ? (Math.floor(agora / 220) % 2 ? 'rabo' : 'parado') : ['sentaE', 'sentaM', 'sentaD', 'sentaM'][Math.floor(agora / 230) % 4];
           if (novo !== c.atual) { imgs[c.atual].style.display = 'none'; imgs[novo].style.display = ''; c.atual = novo; }
         }
       } catch (err) { if (!window.__caoErro) { window.__caoErro = err; console.error('[natal] cachorro', err); } }
