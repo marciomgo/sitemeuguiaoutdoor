@@ -471,6 +471,35 @@ function iniciarBloco() {
       s.visible = true; s.position.set(ux * dist, 0.12, uz * dist); s.rotation.y = -rumo; s.scale.setScalar(1 + 0.15 * Math.sin(t * 5 - k)); s.userData.mats.forEach((mt, j) => { mt.opacity = aparece * (j ? 1 : 0.75); });
     });
   }
+  // O AMIGO DO MINEU (imagens do Canva aprovadas em 30/11; fundo transparente): anda ao lado dele, a direita. Andando alterna as duas passadas; parado abana o rabo.
+  const QUADROS = { parado: 'cao-parado', andar1: 'cao-andar-1', andar2: 'cao-andar-2', rabo: 'cao-rabo' };
+  function ligarCachorro() {
+    if (M.cachorro) return;
+    const e = document.createElement('div'); e.className = 'nt-cao'; e.style.zIndex = 99999;
+    const imgs = {}; Object.keys(QUADROS).forEach((k) => { const im = document.createElement('img'); im.alt = ''; im.src = IMG(QUADROS[k]); im.style.display = k === 'parado' ? '' : 'none'; e.appendChild(im); imgs[k] = im; });
+    const mk = new maplibregl.Marker({ element: e, anchor: 'bottom', pitchAlignment: 'viewport', rotationAlignment: 'viewport' }).setLngLat([POS.lng, POS.lat]).addTo(mapa);
+    const c = M.cachorro = { el: e, mk, imgs, lat: null, lng: null, antes: 0, atual: 'parado', passo: 0, h: 0 };
+    (function quadro(agora) {
+      try {
+        const liga = typeof jogoIniciado !== 'undefined' && jogoIniciado && !(typeof satelite !== 'undefined' && satelite);
+        e.style.visibility = liga ? '' : 'hidden';
+        if (liga) {
+          const dt = Math.min(0.1, Math.max(0.001, (agora - (c.antes || agora - 16)) / 1000)); c.antes = agora;
+          // tamanho e lugar relativos ao Mineu na TELA: assim ele fica sempre do lado, em qualquer zoom ou inclinacao
+          const hm = (typeof elMineu !== 'undefined' && elMineu.querySelector('.corpo img') && elMineu.querySelector('.corpo img').getBoundingClientRect().height) || 110;
+          const h = Math.max(56, Math.min(150, hm * 0.82)); if (Math.abs(h - c.h) > 1) { c.h = h; e.style.height = h + 'px'; e.style.width = (h * 161 / 200) + 'px'; }
+          const p = mapa.project([POS.lng, POS.lat]), alvo = mapa.unproject([p.x + hm * 0.6, p.y + hm * 0.1]);
+          if (c.lat === null || Math.hypot((alvo.lat - c.lat) * 111320, (alvo.lng - c.lng) * 111320 * Math.cos(POS.lat * rad)) > 12) { c.lat = alvo.lat; c.lng = alvo.lng; }
+          const k = 1 - Math.exp(-5.5 * dt), de = (alvo.lng - c.lng) * k * 111320 * Math.cos(POS.lat * rad), dn = (alvo.lat - c.lat) * k * 111320;
+          c.lat += dn / 111320; c.lng += de / (111320 * Math.cos(POS.lat * rad)); mk.setLngLat([c.lng, c.lat]);
+          const andando = Math.hypot(de, dn) / dt > 0.5;
+          const novo = andando ? ['andar1', 'parado', 'andar2', 'parado'][Math.floor(agora / 140) % 4] : (Math.floor(agora / 260) % 2 ? 'rabo' : 'parado');
+          if (novo !== c.atual) { imgs[c.atual].style.display = 'none'; imgs[novo].style.display = ''; c.atual = novo; }
+        }
+      } catch (err) { if (!window.__caoErro) { window.__caoErro = err; console.error('[natal] cachorro', err); } }
+      requestAnimationFrame(quadro);
+    })(performance.now());
+  }
   // so aparecem as bombas dentro do alcance de visao (o mesmo do tiro): o resto se descobre explorando
   function bombasNoAlcance() { (M.bombas3d || []).forEach((o) => { o.visible = metrosAte(o.userData.pos.lat, o.userData.pos.lng).d <= ALCANCE_TIRO_M; }); }
   // desenho da mamoneira (o mesmo modelo 3D, fotografado uma vez) para o aviso
@@ -596,7 +625,7 @@ function iniciarBloco() {
     afastarDoMarco(d, pinos);
     const portalPos = afastar(deslocar(POS.lat, POS.lng, 6, bearing + 50)), Mp = montarProps(d.pontos, portalPos);
     M = { ativa: true, pontos: d.pontos, n: ROTEIRO.length - 1, pinos, idx: 0, pecas: 0, intro: false, portal: portalPos, cofre, resolvido: false, props: Mp.grupos, arvoreAcesa: false, luzes: null };
-    M.monstros = prepararMonstros(d.pontos); Mp.estacoes = []; M.cena = Mp.cena; M.bombas3d = criarBombas3D(Mp.cena); Mp.guia = criarGuia(Mp.cena);
+    M.monstros = prepararMonstros(d.pontos); Mp.estacoes = []; M.cena = Mp.cena; try { ligarCachorro(); } catch (e) { console.error('[natal] cachorro', e); } M.bombas3d = criarBombas3D(Mp.cena); Mp.guia = criarGuia(Mp.cena);
     estiloPinos(); atualizarConta();
     try { municao.normal = MAMONAS_INICIAIS; pintaMunicao(); } catch (e) {}
     try { zoom = 20.6; } catch (e) {} // zoom de perto: um passo antes do maximo (21)
