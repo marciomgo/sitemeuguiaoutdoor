@@ -471,7 +471,7 @@ function iniciarBloco() {
       s.visible = true; s.position.set(ux * dist, 0.12, uz * dist); s.rotation.y = -rumo; s.scale.setScalar(1 + 0.15 * Math.sin(t * 5 - k)); s.userData.mats.forEach((mt, j) => { mt.opacity = aparece * (j ? 1 : 0.75); });
     });
   }
-  // O AMIGO DO MINEU (imagens do Canva aprovadas em 30/11; fundo transparente): anda ao lado dele, a direita. Andando alterna as duas passadas; parado abana o rabo.
+  // O AMIGO DO MINEU (folha de 4 quadros de costas feita pelo Marcio em outra IA em 30/11; fundo verde recortado; o passo direito e o esquerdo com as pernas de tras espelhadas): anda ao lado dele, a direita. Andando alterna as duas passadas; parado abana o rabo.
   const QUADROS = { parado: 'cao-parado', andar1: 'cao-andar-1', andar2: 'cao-andar-2', rabo: 'cao-rabo' };
   function ligarCachorro() {
     if (M.cachorro) return;
@@ -487,8 +487,8 @@ function iniciarBloco() {
           const dt = Math.min(0.1, Math.max(0.001, (agora - (c.antes || agora - 16)) / 1000)); c.antes = agora;
           // tamanho e lugar relativos ao Mineu na TELA: assim ele fica sempre do lado, em qualquer zoom ou inclinacao
           const hm = (typeof elMineu !== 'undefined' && elMineu.querySelector('.corpo img') && elMineu.querySelector('.corpo img').getBoundingClientRect().height) || 110;
-          const h = Math.max(56, Math.min(150, hm * 0.82)); if (Math.abs(h - c.h) > 1) { c.h = h; e.style.height = h + 'px'; e.style.width = (h * 161 / 200) + 'px'; }
-          const p = mapa.project([POS.lng, POS.lat]), alvo = mapa.unproject([p.x + hm * 0.6, p.y + hm * 0.1]);
+          const h = Math.max(56, Math.min(170, hm * 0.84)); if (Math.abs(h - c.h) > 1) { c.h = h; e.style.height = h + 'px'; e.style.width = (h * 196 / 420) + 'px'; }
+          const p = mapa.project([POS.lng, POS.lat]), alvo = mapa.unproject([p.x + hm * 0.55, p.y + hm * 0.07]);
           if (c.lat === null || Math.hypot((alvo.lat - c.lat) * 111320, (alvo.lng - c.lng) * 111320 * Math.cos(POS.lat * rad)) > 12) { c.lat = alvo.lat; c.lng = alvo.lng; }
           const k = 1 - Math.exp(-5.5 * dt), de = (alvo.lng - c.lng) * k * 111320 * Math.cos(POS.lat * rad), dn = (alvo.lat - c.lat) * k * 111320;
           c.lat += dn / 111320; c.lng += de / (111320 * Math.cos(POS.lat * rad)); mk.setLngLat([c.lng, c.lat]);
