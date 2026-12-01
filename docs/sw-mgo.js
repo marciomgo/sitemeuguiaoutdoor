@@ -56,6 +56,11 @@ self.addEventListener('fetch', (e) => {
       }
     }
 
+    // arquivos da HOME do site (capa e conta): rede primeiro, para nunca mostrar a versao antiga; sem internet, o guardado
+    if (url.origin === self.location.origin && /\/(capa\.js|capa\.css|capa-fundo\.jpg|conta\.js)$/.test(url.pathname)) {
+      try { return await guardar(APP, req, await daRede(req, off)); } catch (err) { const c = await caches.open(APP); return (await c.match(req, { ignoreSearch: true })) || new Response('', { status: 504 }); }
+    }
+
     // arquivos do próprio jogo (imagens, manifest...): guardado primeiro, atualiza por baixo
     if (url.origin === self.location.origin) {
       const c = await caches.open(APP); const hit = await c.match(req, { ignoreSearch: true });
