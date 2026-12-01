@@ -127,8 +127,12 @@
   });
 
   // voltando do login/pagamento (ou ?semcapa) vai direto para o menu; voltando do jogo tambem
-  if (q.has('code') || q.has('compra') || q.has('error') || q.has('semcapa') || (history.state && history.state.mgo)) irMenu();
+  var tipoNav = ''; try { tipoNav = performance.getEntriesByType('navigation')[0].type; } catch (e) {}
+  var voltouDeOutraPagina = !!(history.state && history.state.mgo) && tipoNav === 'back_forward'; // ex.: saiu do jogo
+  if (voltouDeOutraPagina) { try { history.replaceState(null, ''); } catch (e) {} }
+  if (q.has('code') || q.has('compra') || q.has('error') || q.has('semcapa') || ((history.state && history.state.mgo) && !voltouDeOutraPagina)) irMenu();
   else { emHome = true; document.body.classList.add('home'); }
   Array.prototype.forEach.call(document.querySelectorAll('.aba'), function (a) { if (emHome) a.classList.toggle('on', a.getAttribute('data-ir') === 'inicio'); });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) irHome(); }); // voltou de outra pagina (ex.: do jogo) pela memoria do navegador: mostra a home
   animar();
 })();
