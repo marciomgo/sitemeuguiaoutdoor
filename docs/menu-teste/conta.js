@@ -4,6 +4,7 @@
   'use strict';
   var CLIENT_ID = 'f15023c9-f756-46a8-b514-d18f1360d7cd'; // identificador publico do app no Wix (nao e segredo)
   var API = 'https://www.wixapis.com';
+  var SERVIDOR = 'https://www.meuguiaoutdoor.com.br/_functions/'; // funcoes do site no Wix (pagamento e acesso)
   var CHAVE = 'mgo-conta', CHAVE_PKCE = 'mgo-conta-pkce';
   var caixa = document.getElementById('contaCaixa'), aba = document.querySelector('.aba[data-tela="vConta"]');
   if (!caixa) return;
@@ -133,10 +134,49 @@
     if (aba) aba.textContent = 'MINHA CONTA';
     caixa.innerHTML = '<h3>Olá' + (nome ? ', ' + esc(nome) : '') + '!</h3><p class="nota">' + esc(membro && membro.loginEmail) + '</p>' +
       '<div class="caixa"><h4>Missão de Natal · Fase 1</h4><p>Grátis. Escolha um parque e jogue.</p><button class="btn verde" type="button" id="bJogar">Jogar a Fase 1</button></div>' +
-      '<div class="caixa"><h4>Próximas fases</h4><p>R$ 9,90. A compra ainda não está aberta.</p></div>' +
+      '<div class="caixa" id="boxFases"><h4>Próximas fases</h4><p>Conferindo...</p></div>' +
       '<button class="btn linha" type="button" id="bSair">Sair da conta</button>';
     document.getElementById('bJogar').onclick = function () { document.querySelector('.aba[data-tela="vMapa"]').click(); document.getElementById('opGratis').click(); };
+    atualizarFases();
     document.getElementById('bSair').onclick = function () { gravar(CHAVE, null); if (aba) aba.textContent = 'ENTRAR'; telaEntrar('Você saiu da conta.', true); };
+  }
+
+  /* ---------- proximas fases: quem decide se a conta tem acesso e o servidor ---------- */
+  var voltaCompra = new URLSearchParams(location.search).get('compra');
+  function noServidor(funcao) {
+    return acessoDoMembro().then(function (token) {
+      return fetch(SERVIDOR + funcao, { method: 'POST', body: JSON.stringify({ token: token }) }).then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok) { var e = new Error(d.erro || ''); e.status = r.status; e.dados = d; throw e; } return d; });
+      });
+    });
+  }
+  function boxFases(html) { var b = document.getElementById('boxFases'); if (b) b.innerHTML = '<h4>Próximas fases</h4>' + html; return b; }
+  function dataBr(v) { try { return new Date(v).toLocaleDateString('pt-BR'); } catch (e) { return ''; } }
+  function teste(d) { return d && d.ambiente === 'sandbox' ? '<p class="recado bom">Pagamento de TESTE: nada é cobrado de verdade.</p>' : ''; }
+  function mostrarFases(d, recado) {
+    if (d.acesso) { boxFases('<p><b>Liberadas</b> até ' + esc(dataBr(d.ate)) + '. As próximas fases estão sendo preparadas.</p>' + teste(d)); return; }
+    boxFases('<p>R$ 9,90 por pessoa, no Pix ou no cartão. 12 meses para completar a missão.</p>' + teste(d) + (recado ? '<p class="recado ruim">' + esc(recado) + '</p>' : '') +
+      '<button class="btn natal" type="button" id="bComprar">Comprar as próximas fases</button>');
+    document.getElementById('bComprar').onclick = function () {
+      var b = this; ocupado(b, true);
+      noServidor('comprarFases').then(function (c) {
+        if (c.jaTem) return mostrarFases({ acesso: true, ate: c.ate, ambiente: c.ambiente });
+        location.assign(c.url);
+      }).catch(function (e) {
+        ocupado(b, false);
+        mostrarFases(d, (e.message || 'Não consegui abrir o pagamento.') + ' (código ' + (e.status || 'rede') + (e.dados && e.dados.detalhe ? ': ' + e.dados.detalhe : '') + ')');
+      });
+    };
+  }
+  function atualizarFases(tentativa) {
+    noServidor('meuAcesso').then(function (d) {
+      if (voltaCompra === 'ok' && !d.acesso && (tentativa || 0) < 8) { boxFases('<p>Conferindo o pagamento...</p>' + teste(d)); setTimeout(function () { atualizarFases((tentativa || 0) + 1); }, 5000); return; }
+      var recado = d.acesso ? '' : voltaCompra === 'ok' ? 'O pagamento ainda não foi confirmado. Volte aqui daqui a alguns minutos.' : voltaCompra === 'cancelada' ? 'Pagamento cancelado.' : voltaCompra === 'expirada' ? 'A página de pagamento expirou.' : '';
+      voltaCompra = null; mostrarFases(d, recado);
+    }).catch(function (e) {
+      // funcao ainda nao publicada no Wix (404) ou sem internet
+      boxFases('<p>R$ 9,90. ' + (e.status === 404 || !e.status ? 'A compra ainda não está aberta.' : 'Não consegui conferir agora. (código ' + e.status + ')') + '</p>');
+    });
   }
 
   function telaEsperando(texto) { caixa.innerHTML = '<p class="nota esperando">' + esc(texto) + '</p>'; }
@@ -196,6 +236,9 @@
         .then(function (d) { guardarTokens(d); return mostrarMembro(); })
         .catch(function (e) { telaEntrar('A entrada não foi concluída. (código ' + (e.status || 'rede') + ')'); });
     }
-  } else if (ler(CHAVE)) { telaEsperando('Abrindo sua conta...'); mostrarMembro(); }
+  } else if (ler(CHAVE)) {
+    if (voltaCompra) { try { history.replaceState(null, '', location.pathname); } catch (e) {} if (aba) aba.click(); }
+    telaEsperando('Abrindo sua conta...'); mostrarMembro();
+  }
   else telaEntrar();
 })();
