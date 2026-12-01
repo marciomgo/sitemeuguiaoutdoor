@@ -6,9 +6,9 @@
 import * as THREE from 'three';
 import * as PR from './natal-props.js';
 
-const Q = new URLSearchParams(location.search), NATAL = Q.get('missao') === 'natal';
+const Q = new URLSearchParams(location.search), NATAL = Q.get('missao') !== 'combate';
 const ENIGMA = window.MGO_MISSAO; // API do bloco missaoEnigma (usamos so o gerador de cofre)
-if (NATAL) iniciarBloco();
+if (NATAL) iniciarBloco(); else window.MGO_MISSAO = null;
 
 function iniciarBloco() {
   // ?dev=1 = TESTE DE CASA: o jogo monta o percurso no Parcao (?teste=1), ignora o GPS de verdade e mostra um painel para pular de ponto em ponto
@@ -21,6 +21,8 @@ function iniciarBloco() {
     const js = document.createElement('script'); js.src = 'joystick.js'; document.head.appendChild(js);
     setInterval(function () { try { if (typeof modoReal !== 'undefined' && modoReal) modoReal = false; } catch (e) {} }, 400);
   }
+  // GRATIS (01/12): o jogo dos parques e o COMECO da missao (PONTOS_GRATIS pontos); a missao inteira fica para quem comprar (compra ainda nao existe).
+  const GRATIS = !(location.pathname.indexOf('natal-teste') >= 0 || (DEV && Q.get('completa') === '1')), PONTOS_GRATIS = 3;
   window.MGO_PESCA_MANUAL = true; // pescaria: so pela vara de pescar caida na beira do lago
   try { if (DADOS.regrasDinamicas && DADOS.regrasDinamicas.itens) Object.assign(DADOS.regrasDinamicas.itens, { curasPorBase: 0, pedrasPorBase: 0, curas: 0, pedras: 0 }); } catch (e) {} // cura = tenda hospital; municao = mamoneiras
   // 10 pontos no percurso (9 bases + o bau) e mais espalhados: so afeta a MONTAGEM do combate neste modo
@@ -534,7 +536,16 @@ function iniciarBloco() {
     ROTEIRO.forEach((r, i) => obstaculo(i, i === M.idx));
     try { if (window.MGO_BAU && MGO_BAU.ocultar) MGO_BAU.ocultar(M.idx < M.n); } catch (e) {}
   }
+  function fimDoGratis() {
+    M.fim = true; M.secundario = null; document.body.classList.add('nt-fim'); el.hud.style.display = 'none'; el.cad.style.display = 'none';
+    mostrarTela(cabecalho({ nome: 'A jornada continua', img: 'portal' }, '') + '<h2 class="nt-h">Vocês completaram o começo da missão!</h2><p class="nt-p">Dois bilhetes já estão no caderno. Faltam outros <b>2</b> para descobrir a senha do baú e salvar a <b>Estrela do Natal</b> do Dragão Resmungão.</p><p class="nt-p">A missão completa vai custar <b>R$ 9,90</b> e ainda não está à venda. Em breve!</p><div class="ms-bts"><button class="ms-bt ms-ok" type="button" id="ntFimMenu">Voltar ao início</button><button class="ms-bt" type="button" id="ntFimDeNovo">Jogar de novo</button></div>', () => {
+      som('ok');
+      document.getElementById('ntFimMenu').onclick = () => { location.href = 'menu-teste/'; };
+      document.getElementById('ntFimDeNovo').onclick = () => { location.reload(); };
+    });
+  }
   function avancar(i) {
+    if (GRATIS && i + 1 >= PONTOS_GRATIS) { fimDoGratis(); return; }
     M.secundario = null; M.idx = i + 1; estiloPinos(); atualizarAlvo();
     if (M.idx >= M.n) msg('🎉 Todos os bilhetes! Derrote o Dragão Resmungão e vá ao baú 🧰 para digitar a senha.', 7000);
     else msg('Muito bem! Próximo ponto: ' + ROTEIRO[M.idx].nome + '.', 4500);
@@ -542,7 +553,7 @@ function iniciarBloco() {
   let avisouGuard = 0;
   function laco() {
     try {
-      if (!M.ativa || typeof jogoIniciado === 'undefined' || !jogoIniciado || (typeof celebrou !== 'undefined' && celebrou)) { el.hud.style.display = 'none'; el.cad.style.display = 'none'; atualizarAlvo(); return; }
+      if (!M.ativa || M.fim || typeof jogoIniciado === 'undefined' || !jogoIniciado || (typeof celebrou !== 'undefined' && celebrou)) { el.hud.style.display = 'none'; el.cad.style.display = 'none'; atualizarAlvo(); return; }
       el.cad.style.display = 'block'; el.hud.style.display = 'block';
       if (!M.intro && !window.MGO_DESAFIO) { M.intro = true; abrirIntro(); }
       { const agora = performance.now(); if (!window.MGO_DESAFIO && !window.MGO_PESCANDO) { usarEstacoes(agora); fogoDosMinis(agora); procurarVara(agora); usarVara(); } }
@@ -551,7 +562,7 @@ function iniciarBloco() {
       laçoLuzes();
       if (M.idx < M.n) {
         const p = M.pontos[M.idx], r = ROTEIRO[M.idx], d = Math.round(metrosAte(p.lat, p.lng).d), luzes = M.luzes && M.luzes.idx === M.idx && !M.luzes.concluida;
-        { const longo = luzes ? '⭐ Luzinhas ' + M.luzes.n + '/3' : '🎯 Ponto ' + (M.idx + 1) + ' de ' + M.pontos.length + ' · ' + r.nome + ' · ' + (d > 999 ? Math.round(d / 100) / 10 + ' km' : d + ' m'); hudIcone(luzes ? '⭐' : '🎯', luzes ? M.luzes.n + '/3' : (M.idx + 1) + '/' + M.pontos.length, longo); }
+        { const longo = luzes ? '⭐ Luzinhas ' + M.luzes.n + '/3' : '🎯 Ponto ' + (M.idx + 1) + ' de ' + (GRATIS ? PONTOS_GRATIS : M.pontos.length) + ' · ' + r.nome + ' · ' + (d > 999 ? Math.round(d / 100) / 10 + ' km' : d + ' m'); hudIcone(luzes ? '⭐' : '🎯', luzes ? M.luzes.n + '/3' : (M.idx + 1) + '/' + (GRATIS ? PONTOS_GRATIS : M.pontos.length), longo); }
         if (!window.MGO_DESAFIO && !window.MGO_PESCANDO && !luzes && d <= CHEGADA_M) {
           // REGRA (24/11): os monstros NAO travam a missao; podem ser ignorados. Chegou perto, abre.
           if (r.tipo === 'casa') CASAS[r.id](r, M.idx); else if (r.tipo === 'passagem') passagem(r, M.idx);
@@ -624,7 +635,7 @@ function iniciarBloco() {
   function iniciar(d, pinos) {
     if (M.ativa) return;
     const nPontos = d.pontos.length;
-    if (nPontos !== ROTEIRO.length) { console.warn('[natal] o percurso tem ' + nPontos + ' pontos (precisa de ' + ROTEIRO.length + '): devolvendo ao bloco missaoEnigma'); window.MGO_MISSAO = ENIGMA; if (ENIGMA && ENIGMA.iniciar) ENIGMA.iniciar(d, pinos); return; }
+    if (nPontos !== ROTEIRO.length) { console.warn('[natal] o percurso tem ' + nPontos + ' pontos (precisa de ' + ROTEIRO.length + '): jogando sem a missao'); window.MGO_MISSAO = null; return; }
     const cofre = ENIGMA && ENIGMA._gerarCofre ? ENIGMA._gerarCofre(4, 1) : null; if (!cofre) { console.error('[natal] nao consegui gerar o cofre'); return; }
     afastarDoMarco(d, pinos);
     const portalPos = afastar(deslocar(POS.lat, POS.lng, 6, bearing + 50)), Mp = montarProps(d.pontos, portalPos);

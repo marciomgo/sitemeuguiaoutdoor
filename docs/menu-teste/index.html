@@ -139,11 +139,11 @@ h2{font-family:var(--tt);font-weight:400;font-size:22px;color:var(--or2);margin-
     <div class="escolhas">
       <button class="op gratis" id="opGratis">
         <span class="selo">GRÁTIS</span><span class="foto"><img class="mi" src="../mineu-estilingue-1.png" alt="Mineu"><img class="dz" src="donzito-sentado.png" alt="Donzito, o cachorro"></span>
-        <span class="txt"><b>Jogar agora</b><small>Combate no parque, sem cadastro</small></span>
+        <span class="txt"><b>Jogar agora</b><small>Comece a Missão de Natal, sem cadastro</small></span>
       </button>
       <button class="op natal" id="opNatal">
         <span class="selo">EM BREVE</span><span class="foto"></span>
-        <span class="txt"><b>Missão de Natal</b><small>R$ 9,90 · 12 meses para completar</small></span>
+        <span class="txt"><b>Missão completa</b><small>R$ 9,90 · 12 meses para completar</small></span>
       </button>
     </div>
     <div class="mapaBox">
@@ -156,12 +156,12 @@ h2{font-family:var(--tt);font-weight:400;font-size:22px;color:var(--or2);margin-
     <div class="rolagem"><div>
       <h2>Como funciona</h2>
       <div class="passo"><b>1</b><div><h4>Escolha um parque</h4><p>São 5 parques de Porto Alegre no mapa. Vá até um deles com o celular.</p></div></div>
-      <div class="passo"><b>2</b><div><h4>Jogue grátis</h4><p>Caminhe pelo parque, enfrente os monstros e abra o baú. Não pede cadastro e o seu progresso não fica salvo.</p></div></div>
-      <div class="passo"><b>3</b><div><h4>Gostou? Venha para as missões</h4><p>A Missão de Natal custa <b>R$ 9,90</b> por pessoa, paga por Pix. Você cria seu login e senha para acessar as suas missões.</p></div></div>
+      <div class="passo"><b>2</b><div><h4>Comece a missão de graça</h4><p>Um portal de Natal se abre no parque. Siga a linha, resolva os enigmas dos duendes e junte os primeiros bilhetes. Não pede cadastro e o seu progresso não fica salvo.</p></div></div>
+      <div class="passo"><b>3</b><div><h4>Gostou? Termine a missão</h4><p>A missão completa custa <b>R$ 9,90</b> por pessoa. Você cria seu login e senha para acessar as suas missões.</p></div></div>
       <div class="passo"><b>4</b><div><h4>Complete no seu ritmo</h4><p>Você tem 12 meses para completar, em qualquer um dos parques. Terminou antes? Pode jogar de novo dentro dos 12 meses.</p></div></div>
       <div class="caixa"><h4>Antes de sair de casa</h4><p>Leve o celular carregado, com GPS e internet. Na primeira vez o jogo baixa o parque, de preferência no Wi-Fi.</p></div>
       <div class="caixa"><h4>Segurança em primeiro lugar</h4><p>Criança sempre acompanhada de um adulto. Olhe por onde anda e não atravesse ruas olhando para a tela.</p></div>
-      <button class="btn verde" id="comoJogar">Jogar grátis</button>
+      <button class="btn verde" id="comoJogar">Começar de graça</button>
     </div></div>
   </section>
 
@@ -196,7 +196,7 @@ var FALAS=[
   'Oi! Eu sou o Mineu, o seu guia. Quer experimentar? Toque em "Jogar agora".',
   'Toque num parque no mapa pra ver o que dá pra fazer lá.',
   'Está em casa? Dá pra treinar a mira antes de ir pro parque.',
-  'A Missão de Natal vem aí. Tem um portal escondido nos parques...'
+  'Tem um portal de Natal escondido nos parques. O começo é de graça!'
 ];
 var qual=0,digita=null;
 function falar(txt){
@@ -342,8 +342,8 @@ function abrirParque(p){
   var d=km(p);
   abrirFolha('Parque '+p.nome,
     (d!==null&&d<80?'<p class="nota" style="margin:-4px 0 0">'+textoKm(d)+'</p>':'')+avisoComputador()+
-    '<a class="btn verde" href="../jogo-'+p.id+'.html">Jogar grátis aqui<small>Combate: monstros, baú e moedas</small></a>'+
-    '<button class="btn natal" data-natal>Missão de Natal · R$ 9,90<small>Em breve</small></button>'+
+    '<a class="btn verde" href="../jogo-'+p.id+'.html">Jogar grátis aqui<small>Começo da Missão de Natal</small></a>'+
+    '<button class="btn natal" data-natal>Missão completa · R$ 9,90<small>Em breve</small></button>'+
     '<a class="btn linha" href="../mapa3d-livre.html">Estou em casa: treinar<small>Treino de mira, de qualquer lugar</small></a>');
   voarPara(p);falar('Parque '+p.nome+'! Se você já estiver lá, é só tocar em "Jogar grátis aqui".');
 }
@@ -358,11 +358,11 @@ function escolherParque(){
 function abrirModal(html){$('modal').innerHTML=html;$('fundo').classList.add('on');var b=$('modal').querySelector('button');if(b)b.focus();}
 function fecharModal(){$('fundo').classList.remove('on');}
 function missaoNatal(){
-  abrirModal('<h3>Missão de Natal</h3>'+
-    '<p class="nota">Um portal escondido no parque leva a um mundo de Natal. A missão ainda está sendo preparada.</p>'+
-    '<div class="aviso">R$ 9,90 por pessoa, via Pix. 12 meses para completar, em qualquer um dos parques.</div>'+
+  abrirModal('<h3>Missão de Natal completa</h3>'+
+    '<p class="nota">O jogo grátis é o começo dela. A missão completa continua a história: mais dois duendes, a senha do baú e o Dragão Resmungão.</p>'+
+    '<div class="aviso">R$ 9,90 por pessoa. 12 meses para completar, em qualquer um dos parques.</div>'+
     '<p class="nota">A compra ainda não está aberta.</p>'+
-    '<button class="btn verde" data-jogar>Enquanto isso, jogar grátis</button>'+
+    '<button class="btn verde" data-jogar>Enquanto isso, começar de graça</button>'+
     '<button class="btn linha" data-fechar-modal>Fechar</button>');
 }
 function irPara(id){

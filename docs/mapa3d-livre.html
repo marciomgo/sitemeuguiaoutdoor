@@ -263,7 +263,7 @@ function marcador(lat, lng, classe, html, ancora) {
   return el;
 }
 function pino(cls, conteudo, lat, lng) {
-  marcador(lat, lng, 'pino ' + cls, '<div class="bola">' + conteudo + '</div>', 'center'); /* sem mastro: o icone fica centrado no ponto */
+  return marcador(lat, lng, 'pino ' + cls, '<div class="bola">' + conteudo + '</div>', 'center'); /* sem mastro: o icone fica centrado no ponto */
 }
 
 // ---------- inimigos e tiro do Mineu ----------
@@ -363,7 +363,7 @@ function tiroDoMineu() {
   var iniX = 24 * escM, iniY = 142 * escM * SY_ATUAL;
   var reto = { lat: POS.lat + (ALCANCE_TIRO_M * Math.cos(heading * rad)) / 111320, lng: POS.lng + (ALCANCE_TIRO_M * Math.sin(heading * rad)) / (111320 * Math.cos(POS.lat * rad)) };
   var fora = document.createElement('div'); fora.style.zIndex = 100001;
-  var el = document.createElement('div'); el.className = 'pedrada' + (tipo === 'esp' ? ' esp' : ''); el.innerHTML = tipo === 'esp' ? '<span class="pe-amarela">🪨</span>' : '🪨'; fora.appendChild(el);
+  var el = document.createElement('div'); el.className = 'pedrada' + (tipo === 'esp' ? ' esp' : ''); el.innerHTML = tipo === 'esp' ? '<span class="pe-amarela">🪨</span>' : (window.MGO_ICONE_MUNICAO || '🪨'); fora.appendChild(el);
   var mk = new maplibregl.Marker({ element: fora, anchor: 'center', pitchAlignment: 'viewport', rotationAlignment: 'viewport' }).setLngLat([de.lng, de.lat]).addTo(mapa);
   var t0 = performance.now();
   var dist = alvo ? metrosAte(alvo.lat, alvo.lng).d : ALCANCE_TIRO_M;
@@ -425,6 +425,7 @@ function soltarFogo(i) {
   var dur = (FOGO_ALCANCE_M / FOGO_VEL_MS) * 1000;
   var fora = document.createElement('div'); fora.style.zIndex = 99990;
   var el = document.createElement('div'); el.className = 'fogo'; el.textContent = '🔥'; fora.appendChild(el); // fogo sempre laranja
+  if (i.mini) { el.style.fontSize = '20px'; } /* mini dragao: foguinho pequeno */
   var mk = new maplibregl.Marker({ element: fora, anchor: 'center', pitchAlignment: 'viewport', rotationAlignment: 'viewport' }).setLngLat([de.lng, de.lat]).addTo(mapa);
   var t0 = performance.now(), ultRastro = 0;
   (function voo(agora) {
@@ -433,7 +434,7 @@ function soltarFogo(i) {
     el.style.transform = 'translateY(' + (-(34 - 22 * t)) + 'px)';
     if (agora - ultRastro > 90) { ultRastro = agora; rastro(el, false, 'fogo'); }
     var ex = (plat - POS.lat) * 111320, ey = (plng - POS.lng) * 111320 * Math.cos(POS.lat * rad);
-    if (Math.sqrt(ex * ex + ey * ey) <= RAIO_ACERTO_FOGO_M) { mk.remove(); i.balaEmVoo = false; tocarSomAtingido(); levarDano(i.final ? DANO_FOGO_FINAL : DANO_FOGO); return; }
+    if (Math.sqrt(ex * ex + ey * ey) <= RAIO_ACERTO_FOGO_M) { mk.remove(); i.balaEmVoo = false; tocarSomAtingido(); levarDano(i.mini ? DANO_MORDIDA : (i.final ? DANO_FOGO_FINAL : DANO_FOGO)); return; }
     if (t < 1) { requestAnimationFrame(voo); return; }
     mk.remove(); i.balaEmVoo = false;
   })(t0);
@@ -889,17 +890,17 @@ mapa.on('load', function () {
   var ICONE_BAU = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><ellipse cx="32" cy="57" rx="24" ry="4" fill="#0003"/><rect x="8" y="30" width="48" height="24" rx="4" fill="#8a5a2b" stroke="#3e2410" stroke-width="2.5"/><path d="M8 31 Q8 11 32 11 Q56 11 56 31 Z" fill="#a8692f" stroke="#3e2410" stroke-width="2.5"/><rect x="26" y="11" width="12" height="43" fill="#ffc83a" stroke="#3e2410" stroke-width="2"/><rect x="8" y="29" width="48" height="4" fill="#ffc83a" stroke="#3e2410" stroke-width="1.5"/><circle cx="32" cy="37" r="4.5" fill="#fff3b0" stroke="#3e2410" stroke-width="2"/></svg>');
   var ICONES_NUMERADOS = ["https://static.wixstatic.com/media/f02643_48f7c1d977754b23977fd2e7f58c6c27~mv2.png","https://static.wixstatic.com/media/f02643_f14858e9c66d43feae48eff43148759e~mv2.png","https://static.wixstatic.com/media/f02643_cba7ab04f17845d98a60cbdb48466302~mv2.png","https://static.wixstatic.com/media/f02643_ea984cd4c0fc44aead08ba7a5af6b383~mv2.png","https://static.wixstatic.com/media/f02643_6a69d7baa0794d37848b3948fed51e44~mv2.png","https://static.wixstatic.com/media/f02643_801dffdc2e554552a5c134e097d91ea6~mv2.png","https://static.wixstatic.com/media/f02643_cd0ee07d3fcd40fb9a33810c88f2d851~mv2.png","https://static.wixstatic.com/media/f02643_91b88885a5c44c8c833417bc1190b7b5~mv2.png","https://static.wixstatic.com/media/f02643_1b89172049664af79ec14bce19a83033~mv2.png","https://static.wixstatic.com/media/f02643_033f68da0d1044bcbd9a97da09181820~mv2.png","https://static.wixstatic.com/media/f02643_193c340555f24225b4d92d767d84255a~mv2.png","https://static.wixstatic.com/media/f02643_1ff212affeb84c9584f484f04ba0535e~mv2.png","https://static.wixstatic.com/media/f02643_741fb6aae44744de8ed6e009fb318faf~mv2.png","https://static.wixstatic.com/media/f02643_b1b9ad3701be4696815636ec5dc6cedc~mv2.png","https://static.wixstatic.com/media/f02643_ed5489163f5f4182b136c62a8f93eb33~mv2.png","https://static.wixstatic.com/media/f02643_7ccdf03c1f824bea8af5c7f17a999e96~mv2.png","https://static.wixstatic.com/media/f02643_c8fe0d4b091b49f7aba79ef064ecfbae~mv2.png","https://static.wixstatic.com/media/f02643_77ea1b50292947b7adb0c8eac523973d~mv2.png","https://static.wixstatic.com/media/f02643_4695d3ce6947477ca8a54cf26fda87c6~mv2.png","https://static.wixstatic.com/media/f02643_5bc20c9e31a9428980ffd69a42beb7bb~mv2.png","https://static.wixstatic.com/media/f02643_514f5fbaf6134390b721277b01a65366~mv2.png","https://static.wixstatic.com/media/f02643_4c05aa018fc8463393cd0d9f0d63e102~mv2.png","https://static.wixstatic.com/media/f02643_8530ccc59ad743e78a7ad6977226335e~mv2.png","https://static.wixstatic.com/media/f02643_e692002f886449efb41c97bf50166f45~mv2.png","https://static.wixstatic.com/media/f02643_81eaeefadf2744878569f4cb8b6d73f1~mv2.png","https://static.wixstatic.com/media/f02643_c2baf60987ef4598af4bdc0d73e2fbd9~mv2.png","https://static.wixstatic.com/media/f02643_845aec3fa20e4ff595646def8a93b08c~mv2.png","https://static.wixstatic.com/media/f02643_009e01b80a6e4289adcbe915449e9652~mv2.png","https://static.wixstatic.com/media/f02643_37e8e810d5c248b5893ee19c8bceeba5~mv2.png","https://static.wixstatic.com/media/f02643_d2909286d264450c9c8321282b3e2c9e~mv2.png"]; // desenhos oficiais do jogo, 1 a 30
   popularMissao = function (d) {
-    var temFinal = (d.chefoes || []).some(function (c) { return c.final; }), ultimo = d.pontos.length - 1;
+    var temFinal = (d.chefoes || []).some(function (c) { return c.final; }), ultimo = d.pontos.length - 1, pinosMissao = [];
     d.pontos.forEach(function (p, i) {
-      if (window.MGO_BAU && temFinal && i === ultimo) { pino('p-ponto p-bau', '<img src="' + ICONE_BAU + '" alt="Baú do tesouro">', p.lat, p.lng); window.MGO_BAU.colocar(p.lat, p.lng); return; } /* a CHEGADA vira o baú do tesouro (protegido pelo chefão final) */
-      var u = ICONES_NUMERADOS[i]; pino('p-ponto', u ? '<img src="' + u + '" alt="' + (i + 1) + '">' : (i + 1), p.lat, p.lng);
+      if (window.MGO_BAU && temFinal && i === ultimo) { pinosMissao[i] = pino('p-ponto p-bau', '<img src="' + ICONE_BAU + '" alt="Baú do tesouro">', p.lat, p.lng); window.MGO_BAU.colocar(p.lat, p.lng); return; } /* a CHEGADA vira o baú do tesouro (protegido pelo chefão final) */
+      var u = ICONES_NUMERADOS[i]; pinosMissao[i] = pino('p-ponto', u ? '<img src="' + u + '" alt="' + (i + 1) + '">' : (i + 1), p.lat, p.lng);
     }); /* o desenho segue a ORDEM do ponto no percurso, nao o codigo */
     d.curas.forEach(function (c) { pino('p-cura', '✚', c.lat, c.lng); });
     d.pedras.forEach(function (p) { pino('p-pedra' + (p.esp ? ' esp' : ''), (p.esp ? '<span class="pe-amarela">🪨</span>' : '🪨'), p.lat, p.lng); });
     d.bombas.forEach(function (b) { pino('p-bomba', b.e, b.lat, b.lng); });
     d.zumbis.forEach(function (z) { novoInimigo(z.lat, z.lng, 'p-zumbi', '🧟', 5); });
     (d.chefoes || []).forEach(function (c) { novoInimigo(c.lat, c.lng, 'p-chefao', c.final ? '👿' : '👹', c.final ? 200 : 25); });
-  
+    if (window.MGO_MISSAO && temFinal && d.pontos.length >= 2) window.MGO_MISSAO.iniciar(d, pinosMissao); /* bloco missaoEnigma: pontos em sequencia, desafios, pistas e senha do bau */
   };
   popularMissao(DADOS);
   if (missaoPendente) { popularMissao(missaoPendente); missaoPendente = null; quandoMapaPronto(ajustarInimigosFixos); }
@@ -1125,7 +1126,7 @@ function atualizarBatalha(dt, agora) {
   if (era !== emBatalha) pintaInc();
   fBat += ((emBatalha ? 1 : 0) - fBat) * (1 - Math.exp(-3 * dt));
 }
-function congelado() { return (satelite && !DADOS.dupla) || !!window.MGO_PESCANDO; } /* vista de cima: no solo o jogo para (nada te persegue); na dupla o mundo segue e voce fica invisivel (ver editar-dupla.js) */
+function congelado() { return (satelite && !DADOS.dupla) || !!window.MGO_PESCANDO || !!window.MGO_DESAFIO; } /* vista de cima: no solo o jogo para (nada te persegue); na dupla o mundo segue e voce fica invisivel (ver editar-dupla.js) */
 function quadro(agora) {
   var dt = Math.min(0.05, (agora - ultimo) / 1000); ultimo = agora;
   var andando = false;
@@ -1497,7 +1498,7 @@ if (DADOS.livre && MUSICA_NO_JOGO) {
 #pesquisaJogo .pq-obrigado{padding:34px 10px;text-align:center;font-size:24px;font-weight:bold}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script>window.MGO_ATIVOS={"proprios":["monstros-3d.js","modelos/BlueDemon.gltf","modelos/Dragon_Evolved.gltf","modelos/Orc.gltf","bau-final.js","modelos/Chest_Wood.gltf","modelos/Chest_Wood.bin","modelos/T_Trim_Furniture_BaseColor.png","modelos/T_Trim_Metal_BaseColor.png","marco-moeda.js","modelos/rock_tallB.glb","modelos/logo-mgo-recortado.png","mineu-3d.js","pesca.js","joystick.js","trava-voltar.js","telemetria.js","pesquisa.js"],"externos":["https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js","https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js","https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js"],"modulos":["three","three/addons/loaders/GLTFLoader.js","three/addons/utils/SkeletonUtils.js"]};</script>
+<script>window.MGO_ATIVOS={"proprios":["monstros-3d.js","modelos/BlueDemon.gltf","modelos/Dragon_Evolved.gltf","modelos/Orc.gltf","modelos/Dragon.gltf","bau-final.js","modelos/Chest_Wood.gltf","modelos/Chest_Wood.bin","modelos/T_Trim_Furniture_BaseColor.png","modelos/T_Trim_Metal_BaseColor.png","marco-moeda.js","modelos/rock_tallB.glb","modelos/logo-multiverso-mgo.png","mineu-3d.js","pesca.js","joystick.js","trava-voltar.js","telemetria.js","pesquisa.js"],"externos":["https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js","https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js","https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js"],"modulos":["three","three/addons/loaders/GLTFLoader.js","three/addons/utils/SkeletonUtils.js"]};</script>
 <script type="module" src="monstros-3d.js"></script>
 <script type="module" src="bau-final.js"></script>
 <script type="module" src="marco-moeda.js"></script>

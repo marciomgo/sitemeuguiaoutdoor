@@ -372,7 +372,7 @@ function marcador(lat, lng, classe, html, ancora) {
   return el;
 }
 function pino(cls, conteudo, lat, lng) {
-  marcador(lat, lng, 'pino ' + cls, '<div class="bola">' + conteudo + '</div>', 'center'); /* sem mastro: o icone fica centrado no ponto */
+  return marcador(lat, lng, 'pino ' + cls, '<div class="bola">' + conteudo + '</div>', 'center'); /* sem mastro: o icone fica centrado no ponto */
 }
 
 // ---------- inimigos e tiro do Mineu ----------
@@ -472,7 +472,7 @@ function tiroDoMineu() {
   var iniX = 24 * escM, iniY = 142 * escM * SY_ATUAL;
   var reto = { lat: POS.lat + (ALCANCE_TIRO_M * Math.cos(heading * rad)) / 111320, lng: POS.lng + (ALCANCE_TIRO_M * Math.sin(heading * rad)) / (111320 * Math.cos(POS.lat * rad)) };
   var fora = document.createElement('div'); fora.style.zIndex = 100001;
-  var el = document.createElement('div'); el.className = 'pedrada' + (tipo === 'esp' ? ' esp' : ''); el.innerHTML = tipo === 'esp' ? '<span class="pe-amarela">🪨</span>' : '🪨'; fora.appendChild(el);
+  var el = document.createElement('div'); el.className = 'pedrada' + (tipo === 'esp' ? ' esp' : ''); el.innerHTML = tipo === 'esp' ? '<span class="pe-amarela">🪨</span>' : (window.MGO_ICONE_MUNICAO || '🪨'); fora.appendChild(el);
   var mk = new maplibregl.Marker({ element: fora, anchor: 'center', pitchAlignment: 'viewport', rotationAlignment: 'viewport' }).setLngLat([de.lng, de.lat]).addTo(mapa);
   var t0 = performance.now();
   var dist = alvo ? metrosAte(alvo.lat, alvo.lng).d : ALCANCE_TIRO_M;
@@ -534,6 +534,7 @@ function soltarFogo(i) {
   var dur = (FOGO_ALCANCE_M / FOGO_VEL_MS) * 1000;
   var fora = document.createElement('div'); fora.style.zIndex = 99990;
   var el = document.createElement('div'); el.className = 'fogo'; el.textContent = '🔥'; fora.appendChild(el); // fogo sempre laranja
+  if (i.mini) { el.style.fontSize = '20px'; } /* mini dragao: foguinho pequeno */
   var mk = new maplibregl.Marker({ element: fora, anchor: 'center', pitchAlignment: 'viewport', rotationAlignment: 'viewport' }).setLngLat([de.lng, de.lat]).addTo(mapa);
   var t0 = performance.now(), ultRastro = 0;
   (function voo(agora) {
@@ -542,7 +543,7 @@ function soltarFogo(i) {
     el.style.transform = 'translateY(' + (-(34 - 22 * t)) + 'px)';
     if (agora - ultRastro > 90) { ultRastro = agora; rastro(el, false, 'fogo'); }
     var ex = (plat - POS.lat) * 111320, ey = (plng - POS.lng) * 111320 * Math.cos(POS.lat * rad);
-    if (Math.sqrt(ex * ex + ey * ey) <= RAIO_ACERTO_FOGO_M) { mk.remove(); i.balaEmVoo = false; tocarSomAtingido(); levarDano(i.final ? DANO_FOGO_FINAL : DANO_FOGO); return; }
+    if (Math.sqrt(ex * ex + ey * ey) <= RAIO_ACERTO_FOGO_M) { mk.remove(); i.balaEmVoo = false; tocarSomAtingido(); levarDano(i.mini ? DANO_MORDIDA : (i.final ? DANO_FOGO_FINAL : DANO_FOGO)); return; }
     if (t < 1) { requestAnimationFrame(voo); return; }
     mk.remove(); i.balaEmVoo = false;
   })(t0);
@@ -998,17 +999,17 @@ mapa.on('load', function () {
   var ICONE_BAU = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><ellipse cx="32" cy="57" rx="24" ry="4" fill="#0003"/><rect x="8" y="30" width="48" height="24" rx="4" fill="#8a5a2b" stroke="#3e2410" stroke-width="2.5"/><path d="M8 31 Q8 11 32 11 Q56 11 56 31 Z" fill="#a8692f" stroke="#3e2410" stroke-width="2.5"/><rect x="26" y="11" width="12" height="43" fill="#ffc83a" stroke="#3e2410" stroke-width="2"/><rect x="8" y="29" width="48" height="4" fill="#ffc83a" stroke="#3e2410" stroke-width="1.5"/><circle cx="32" cy="37" r="4.5" fill="#fff3b0" stroke="#3e2410" stroke-width="2"/></svg>');
   var ICONES_NUMERADOS = ["https://static.wixstatic.com/media/f02643_48f7c1d977754b23977fd2e7f58c6c27~mv2.png","https://static.wixstatic.com/media/f02643_f14858e9c66d43feae48eff43148759e~mv2.png","https://static.wixstatic.com/media/f02643_cba7ab04f17845d98a60cbdb48466302~mv2.png","https://static.wixstatic.com/media/f02643_ea984cd4c0fc44aead08ba7a5af6b383~mv2.png","https://static.wixstatic.com/media/f02643_6a69d7baa0794d37848b3948fed51e44~mv2.png","https://static.wixstatic.com/media/f02643_801dffdc2e554552a5c134e097d91ea6~mv2.png","https://static.wixstatic.com/media/f02643_cd0ee07d3fcd40fb9a33810c88f2d851~mv2.png","https://static.wixstatic.com/media/f02643_91b88885a5c44c8c833417bc1190b7b5~mv2.png","https://static.wixstatic.com/media/f02643_1b89172049664af79ec14bce19a83033~mv2.png","https://static.wixstatic.com/media/f02643_033f68da0d1044bcbd9a97da09181820~mv2.png","https://static.wixstatic.com/media/f02643_193c340555f24225b4d92d767d84255a~mv2.png","https://static.wixstatic.com/media/f02643_1ff212affeb84c9584f484f04ba0535e~mv2.png","https://static.wixstatic.com/media/f02643_741fb6aae44744de8ed6e009fb318faf~mv2.png","https://static.wixstatic.com/media/f02643_b1b9ad3701be4696815636ec5dc6cedc~mv2.png","https://static.wixstatic.com/media/f02643_ed5489163f5f4182b136c62a8f93eb33~mv2.png","https://static.wixstatic.com/media/f02643_7ccdf03c1f824bea8af5c7f17a999e96~mv2.png","https://static.wixstatic.com/media/f02643_c8fe0d4b091b49f7aba79ef064ecfbae~mv2.png","https://static.wixstatic.com/media/f02643_77ea1b50292947b7adb0c8eac523973d~mv2.png","https://static.wixstatic.com/media/f02643_4695d3ce6947477ca8a54cf26fda87c6~mv2.png","https://static.wixstatic.com/media/f02643_5bc20c9e31a9428980ffd69a42beb7bb~mv2.png","https://static.wixstatic.com/media/f02643_514f5fbaf6134390b721277b01a65366~mv2.png","https://static.wixstatic.com/media/f02643_4c05aa018fc8463393cd0d9f0d63e102~mv2.png","https://static.wixstatic.com/media/f02643_8530ccc59ad743e78a7ad6977226335e~mv2.png","https://static.wixstatic.com/media/f02643_e692002f886449efb41c97bf50166f45~mv2.png","https://static.wixstatic.com/media/f02643_81eaeefadf2744878569f4cb8b6d73f1~mv2.png","https://static.wixstatic.com/media/f02643_c2baf60987ef4598af4bdc0d73e2fbd9~mv2.png","https://static.wixstatic.com/media/f02643_845aec3fa20e4ff595646def8a93b08c~mv2.png","https://static.wixstatic.com/media/f02643_009e01b80a6e4289adcbe915449e9652~mv2.png","https://static.wixstatic.com/media/f02643_37e8e810d5c248b5893ee19c8bceeba5~mv2.png","https://static.wixstatic.com/media/f02643_d2909286d264450c9c8321282b3e2c9e~mv2.png"]; // desenhos oficiais do jogo, 1 a 30
   popularMissao = function (d) {
-    var temFinal = (d.chefoes || []).some(function (c) { return c.final; }), ultimo = d.pontos.length - 1;
+    var temFinal = (d.chefoes || []).some(function (c) { return c.final; }), ultimo = d.pontos.length - 1, pinosMissao = [];
     d.pontos.forEach(function (p, i) {
-      if (window.MGO_BAU && temFinal && i === ultimo) { pino('p-ponto p-bau', '<img src="' + ICONE_BAU + '" alt="Baú do tesouro">', p.lat, p.lng); window.MGO_BAU.colocar(p.lat, p.lng); return; } /* a CHEGADA vira o baú do tesouro (protegido pelo chefão final) */
-      var u = ICONES_NUMERADOS[i]; pino('p-ponto', u ? '<img src="' + u + '" alt="' + (i + 1) + '">' : (i + 1), p.lat, p.lng);
+      if (window.MGO_BAU && temFinal && i === ultimo) { pinosMissao[i] = pino('p-ponto p-bau', '<img src="' + ICONE_BAU + '" alt="Baú do tesouro">', p.lat, p.lng); window.MGO_BAU.colocar(p.lat, p.lng); return; } /* a CHEGADA vira o baú do tesouro (protegido pelo chefão final) */
+      var u = ICONES_NUMERADOS[i]; pinosMissao[i] = pino('p-ponto', u ? '<img src="' + u + '" alt="' + (i + 1) + '">' : (i + 1), p.lat, p.lng);
     }); /* o desenho segue a ORDEM do ponto no percurso, nao o codigo */
     d.curas.forEach(function (c) { pino('p-cura', '✚', c.lat, c.lng); });
     d.pedras.forEach(function (p) { pino('p-pedra' + (p.esp ? ' esp' : ''), (p.esp ? '<span class="pe-amarela">🪨</span>' : '🪨'), p.lat, p.lng); });
     d.bombas.forEach(function (b) { pino('p-bomba', b.e, b.lat, b.lng); });
     d.zumbis.forEach(function (z) { novoInimigo(z.lat, z.lng, 'p-zumbi', '🧟', 5); });
     (d.chefoes || []).forEach(function (c) { novoInimigo(c.lat, c.lng, 'p-chefao', c.final ? '👿' : '👹', c.final ? 200 : 25); });
-  
+    if (window.MGO_MISSAO && temFinal && d.pontos.length >= 2) window.MGO_MISSAO.iniciar(d, pinosMissao); /* bloco missaoEnigma: pontos em sequencia, desafios, pistas e senha do bau */
   };
   popularMissao(DADOS);
   if (missaoPendente) { popularMissao(missaoPendente); missaoPendente = null; quandoMapaPronto(ajustarInimigosFixos); }
@@ -1234,7 +1235,7 @@ function atualizarBatalha(dt, agora) {
   if (era !== emBatalha) pintaInc();
   fBat += ((emBatalha ? 1 : 0) - fBat) * (1 - Math.exp(-3 * dt));
 }
-function congelado() { return (satelite && !DADOS.dupla) || !!window.MGO_PESCANDO; } /* vista de cima: no solo o jogo para (nada te persegue); na dupla o mundo segue e voce fica invisivel (ver editar-dupla.js) */
+function congelado() { return (satelite && !DADOS.dupla) || !!window.MGO_PESCANDO || !!window.MGO_DESAFIO; } /* vista de cima: no solo o jogo para (nada te persegue); na dupla o mundo segue e voce fica invisivel (ver editar-dupla.js) */
 function quadro(agora) {
   var dt = Math.min(0.05, (agora - ultimo) / 1000); ultimo = agora;
   var andando = false;
@@ -1550,7 +1551,195 @@ if (DADOS.livre && MUSICA_NO_JOGO) {
   btn.onclick = baixar;
 })();
 </script>
-<!-- blocos do modo "combate": monstros3d, bauFinal, marcoMoeda, mineu3d, pesca, travaVoltar, telemetria, pesquisa, pacoteObrigatorio -->
+<!-- blocos do modo "combate": monstros3d, bauFinal, missaoEnigma, marcoMoeda, missaoNatal, mineu3d, pesca, travaVoltar, telemetria, pesquisa, pacoteObrigatorio -->
+<style>/* bloco missaoEnigma */
+/* bloco missaoEnigma: HUD do ponto, caderno de pistas, tela do desafio (Mineu pergunta), pista ganha e teclado da senha do bau */
+#msHud{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:7;display:none;padding:7px 14px;border-radius:999px;background:rgba(27,94,32,.9);color:#fff;font:700 14px system-ui,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.35);white-space:nowrap}
+#msBtnCaderno{position:fixed;left:10px;top:52px;z-index:7;display:none;padding:8px 12px;border-radius:999px;border:2px solid #ffb300;background:rgba(255,248,225,.97);color:#6d4c00;font:700 14px system-ui,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.35);cursor:pointer}
+#msBtnCaderno b{background:#ffb300;color:#fff;border-radius:999px;padding:1px 8px;margin-left:4px}
+.pino.ms-ativo .bola{animation:msPulsa 1.1s ease-in-out infinite;filter:drop-shadow(0 0 8px #ffd54f)}
+.pino.ms-feito{opacity:.35;filter:grayscale(1)}
+@keyframes msPulsa{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}
+#msDesafio,#msPistaCard,#msCadernoPainel,#msSenha{position:fixed;inset:0;z-index:99993;display:none;align-items:center;justify-content:center;background:rgba(10,30,15,.62);padding:12px;overflow-y:auto}
+#msSenha,#msCadernoPainel{z-index:99994}
+.ms-card{background:#fffdf5;border-radius:18px;padding:14px 14px 12px;max-width:380px;width:100%;box-shadow:0 8px 28px rgba(0,0,0,.5);font-family:system-ui,sans-serif;color:#2d3b2d;max-height:96vh;overflow-y:auto}
+.ms-card h2{margin:2px 0 6px;font-size:19px;color:#1b5e20;text-align:center}
+.ms-sub{margin:2px 0 8px;text-align:center;font-size:13px;color:#6a7d6a}
+.ms-topo{display:flex;justify-content:space-between;font-size:13px;font-weight:700;color:#4a6a4a;margin-bottom:6px}
+.ms-fala{display:flex;align-items:flex-start;gap:8px;margin:2px 0 10px}
+.ms-mineu{width:78px;flex:none;border-radius:12px;border:3px solid #ffb300;background:#fff}
+.ms-mineu-g{display:block;width:120px;margin:0 auto 6px;border-radius:14px;border:3px solid #ffb300}
+.ms-balao{position:relative;flex:1;background:#e8f5e9;border:2px solid #81c784;border-radius:14px;padding:10px 12px;font-size:16px;line-height:1.3;font-weight:600}
+.ms-balao:before{content:"";position:absolute;left:-9px;top:18px;border:8px solid transparent;border-right-color:#81c784;border-left:0}
+.ms-alts{display:flex;flex-direction:column;gap:8px}
+.ms-alt{display:block;width:100%;text-align:left;padding:13px 12px;font-size:16px;border-radius:12px;border:2px solid #bcd9bf;background:#fff;color:#2d3b2d;cursor:pointer;touch-action:manipulation}
+.ms-alt b{display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;border-radius:50%;background:#e8f5e9;color:#1b5e20;margin-right:6px;font-size:13px}
+.ms-alt.ms-off{opacity:.35;text-decoration:line-through}
+.ms-alt.ms-certa{background:#c8e6c9;border-color:#2e7d32}
+.ms-alt.ms-errada{background:#ffcdd2;border-color:#c62828}
+.ms-msg{min-height:20px;margin:8px 0 2px;text-align:center;font-size:14px;font-weight:700;color:#37474f}
+.ms-cur{margin:6px 0 4px;padding:8px 10px;background:#f1f8e9;border-radius:10px;font-size:13px;line-height:1.35;color:#33691e}
+.ms-rodape{display:flex;justify-content:space-between;gap:8px;margin-top:8px}
+.ms-peq{flex:1;padding:9px 6px;border-radius:10px;border:2px solid #cfd8dc;background:#fff;font-size:14px;font-weight:700;color:#455a64;cursor:pointer}
+.ms-peq:disabled{opacity:.4;cursor:default}
+.ms-bts{display:flex;gap:8px;margin-top:10px}
+.ms-bt{flex:1;padding:12px 8px;border-radius:12px;border:0;background:#78909c;color:#fff;font-size:15px;font-weight:700;cursor:pointer}
+.ms-bt.ms-ok{background:#2e7d32}
+.ms-pista{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:6px 0;padding:8px 10px;border-radius:10px;background:#fff8e1;border:2px solid #ffe082}
+.ms-pista.ms-trancada{background:#eceff1;border-color:#cfd8dc;color:#78909c}
+.ms-n{font-size:12px;font-weight:800;color:#8d6e00;min-width:52px}
+.ms-pista.ms-trancada .ms-n{color:#78909c}
+.ms-dig i{display:inline-block;width:30px;height:34px;line-height:34px;margin-right:3px;text-align:center;font:700 22px system-ui,sans-serif;font-style:normal;background:#fff;border:2px solid #ffb300;border-radius:8px;color:#4e342e}
+.ms-pista.ms-grande .ms-dig i{width:42px;height:48px;line-height:48px;font-size:30px}
+.ms-pista.ms-grande{justify-content:center;flex-direction:column}
+.ms-tx{font-size:13px;font-weight:600;color:#5d4037}
+.ms-regras{margin:8px 0 4px;padding-left:18px;font-size:12.5px;line-height:1.4;color:#5a6b5a}
+.ms-caixas{display:flex;justify-content:center;gap:10px;margin:10px 0 2px}
+.ms-cx{display:inline-block;width:54px;height:64px;line-height:64px;text-align:center;font:800 36px system-ui,sans-serif;border:3px solid #bcaaa4;border-radius:12px;background:#fff;color:#3e2723}
+.ms-cx.ms-foco{border-color:#ffb300;box-shadow:0 0 0 3px rgba(255,179,0,.3)}
+.ms-teclado{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.ms-tecla{padding:14px 0;font-size:22px;font-weight:800;border-radius:12px;border:2px solid #bcaaa4;background:#fff;color:#3e2723;cursor:pointer;touch-action:manipulation}
+.ms-tecla.ms-teclaok{background:#2e7d32;color:#fff;border-color:#2e7d32}
+.ms-balanca{animation:msBalanca .35s}
+@keyframes msBalanca{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.ms-festa h2{font-size:18px}
+
+/* teclado da senha: cabe numa tela de celular sem rolar */
+#msSenha .ms-card{padding:10px 12px}
+#msSenha h2{font-size:17px;margin:0 0 4px}
+#msSenha .ms-pista{padding:4px 8px;margin:3px 0;gap:2px 8px}
+#msSenha .ms-dig i{width:24px;height:28px;line-height:28px;font-size:17px;margin-right:2px}
+#msSenha .ms-n{font-size:11px;min-width:46px}
+#msSenha .ms-tx{font-size:12px}
+#msSenha .ms-cx{width:46px;height:54px;line-height:54px;font-size:30px}
+#msSenha .ms-tecla{padding:10px 0;font-size:20px}
+#msSenha .ms-teclado{gap:6px;margin-top:6px}
+#msSenha .ms-bts{margin-top:6px}
+.ms-det{margin:4px 0;font-size:12.5px;color:#5a6b5a}
+.ms-det summary{cursor:pointer;font-weight:700;color:#1b5e20}
+</style>
+<style>/* bloco missaoNatal */
+/* bloco missaoNatal: HUD, tela de cena (imagem + duende), enigmas das 4 casas. Reaproveita as classes .ms-* do bloco missaoEnigma (cartoes, teclado, pistas). */
+#ntHud{position:fixed;left:6px;top:50px;width:44px;height:44px;z-index:7;display:none;flex-direction:column;align-items:center;justify-content:center;border-radius:50%;background:rgba(27,94,32,.92);color:#fff;font:700 10px/1 system-ui,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.35);border:2px solid rgba(255,255,255,.7);cursor:pointer}#ntHud span{font-size:17px;line-height:1}#ntHud small{font-size:10px;font-weight:800;margin-top:1px}
+#ntBtnCad{position:fixed;left:6px;top:100px;width:44px;height:44px;z-index:7;display:none;flex-direction:column;align-items:center;justify-content:center;padding:0;border-radius:50%;border:2px solid #ffb300;background:rgba(255,248,225,.97);color:#6d4c00;font:700 17px/1 system-ui,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.35);cursor:pointer}
+#ntBtnCad b{font-size:9px;font-weight:800;margin:1px 0 0;padding:0 4px;border-radius:999px;background:#ffb300;color:#fff}
+#ntTela,#ntPista,#ntCaderno,#ntSenha{position:fixed;inset:0;z-index:99993;display:none;align-items:flex-start;justify-content:center;background:rgba(10,30,15,.66);padding:10px;overflow-y:auto}
+#ntSenha,#ntCaderno{z-index:99994}
+#ntPista{align-items:center}
+.nt-card{padding:0 0 12px;overflow:hidden}
+.nt-card>*:not(.nt-banner){margin-left:12px;margin-right:12px}
+.nt-banner{position:relative;width:100%;aspect-ratio:4/3;max-height:34vh;background:#234 center/cover no-repeat}
+.nt-titulo{position:absolute;left:0;right:0;bottom:0;padding:6px 10px;background:linear-gradient(transparent,rgba(0,0,0,.72));color:#fff;font:800 17px system-ui,sans-serif;text-shadow:0 1px 3px #000}
+.nt-fala{margin-top:10px}
+.nt-retrato{flex:none;width:74px;height:90px;display:flex;align-items:flex-end;justify-content:center;border-radius:12px;border:3px solid #ffb300;background:#fff7dc;overflow:hidden}
+.nt-duende{width:100%;height:100%;object-fit:contain;object-position:bottom}
+.nt-duende-g{width:100px;height:120px;object-fit:contain}
+#ntPista .nt-retrato{width:110px;height:130px;margin:0 auto 6px}
+.nt-h{margin:8px 12px 2px;text-align:center;color:#1b5e20;font:800 19px system-ui,sans-serif}
+.nt-p{margin:4px 14px 8px;font:600 15px/1.4 system-ui,sans-serif;color:#2d3b2d;text-align:center}
+.nt-regras{margin:8px 12px 6px;padding:8px 10px 8px 28px;background:#fff3d6;border:2px solid #ffd98a;border-radius:10px;font:600 14px/1.45 system-ui,sans-serif;color:#5a3d00}
+.nt-bandeja{display:flex;gap:6px;justify-content:center;margin:8px 0;padding:8px;background:#b9854f;border-radius:12px;border:3px solid #7a4e24}
+.nt-slot{width:22%;aspect-ratio:1;border-radius:10px;border:2px dashed #f3d9b0;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;padding:2px;cursor:pointer;touch-action:manipulation}
+.nt-slotn{font:800 20px system-ui,sans-serif;color:#f3d9b0}
+.nt-bisc{width:100%;height:100%;object-fit:contain;display:block}
+.nt-fila{display:flex;gap:6px;justify-content:center;margin:6px 0}
+.nt-bisc-b{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:10px;border:2px solid #cfd8dc;background:#fff;cursor:pointer;touch-action:manipulation}
+.nt-bisc-b img{width:100%;aspect-ratio:1;object-fit:contain}
+.nt-bisc-b small{font:700 12px system-ui;color:#5d4037}
+.nt-off{opacity:.3}
+.nt-caixas{display:flex;gap:8px;margin:10px 0}
+.nt-caixa{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border-radius:12px;border:2px solid #cfd8dc;background:#fff;cursor:pointer;touch-action:manipulation;position:relative}
+.nt-cx{width:100%;aspect-ratio:1;object-fit:contain}
+.nt-etq{font:700 12.5px/1.25 system-ui;color:#4e342e;text-align:center;background:#fffbe6;border:1px dashed #c9a227;border-radius:6px;padding:4px}
+.nt-caixa em{position:absolute;top:6px;font:800 12px system-ui;background:#c62828;color:#fff;padding:2px 8px;border-radius:999px;font-style:normal}
+.nt-vazia{opacity:.45;filter:grayscale(.7)}
+.nt-quadro{margin:8px 0;padding:10px;background:#26352d;border:5px solid #8a5a2b;border-radius:10px;color:#fff;text-align:center}
+.nt-leg{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:8px}
+.nt-chip{background:rgba(255,255,255,.14);border-radius:8px;padding:3px 8px;font:600 15px system-ui}
+.nt-chip b{color:#ffd54f}
+.nt-rec{font-size:30px;letter-spacing:6px;padding:6px 0;background:rgba(0,0,0,.28);border-radius:8px}
+.nt-resp{display:flex;gap:4px;justify-content:center;margin:8px 0}
+.nt-cxl{width:38px;height:46px;line-height:46px;font-size:26px}
+.nt-tiles{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.nt-tile{padding:10px 0;font-size:18px}
+.nt-poema{margin:8px 0;padding:8px 12px;background:#f3ecff;border:2px solid #cdb8f5;border-radius:10px;font:600 14px/1.45 system-ui;color:#3b2a66}
+.nt-poema i{display:block;margin-bottom:4px}
+.nt-poema ol{margin:4px 0 0;padding-left:20px}
+.nt-prat{display:flex;gap:4px;margin:8px 0;padding:8px 4px;background:#8a5a2b;border-radius:10px;border-bottom:8px solid #5a3718}
+.nt-obj{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0;border:0;background:transparent;cursor:pointer;touch-action:manipulation;position:relative}
+.nt-ob{width:100%;aspect-ratio:1;object-fit:contain}
+.nt-obj small{font:700 11px system-ui;color:#fff}
+.nt-risc .nt-ob,.nt-risc small{opacity:.3}
+.nt-risc:after{content:"✖";position:absolute;top:18%;left:0;right:0;text-align:center;font:800 34px system-ui;color:#ff5252;text-shadow:0 0 3px #000}
+.nt-luz{font-size:30px;filter:drop-shadow(0 0 8px #ffd54f)}
+.pino.ms-ativo .bola{animation:msPulsa 1.1s ease-in-out infinite;filter:drop-shadow(0 0 8px #ffd54f)}
+.pino.ms-feito{opacity:.35;filter:grayscale(1)}
+@keyframes msPulsa{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}
+/* flecha de navegacao: canto superior direito, ao lado dos botoes do mapa */
+#ntSeta{position:fixed;right:58px;top:60px;z-index:7;width:78px;display:none;flex-direction:column;align-items:center;pointer-events:none;font-family:system-ui,sans-serif}
+#ntSeta img{width:56px;height:74px;object-fit:contain;transition:filter .3s;will-change:transform}
+.nt-seta-t{margin-top:-2px;padding:1px 8px;border-radius:999px;background:rgba(0,0,0,.55);color:#fff;font:700 10px system-ui;white-space:nowrap}
+.nt-seta-q{font:800 11px system-ui;text-shadow:0 1px 2px #000,0 0 4px #000;white-space:nowrap}
+/* painel de teste de casa (?dev=1) */
+#ntDev{position:fixed;left:6px;top:4px;z-index:99990;display:flex;flex-direction:row;gap:4px;padding:3px;background:rgba(20,20,30,.55);border-radius:999px}
+#ntDev button{width:34px;height:34px;padding:0;border-radius:50%;border:0;background:rgba(255,213,79,.95);font-size:16px;line-height:1;cursor:pointer;touch-action:manipulation}
+/* celular: o cartao da cena rola dentro da tela e os botoes de acao (Pronto!/Abrir!/É esse!/Dica) ficam SEMPRE visiveis no rodape */
+.nt-card{overflow:visible !important;max-height:none !important}
+.nt-card .ms-rodape{position:sticky;bottom:0;z-index:3;margin-top:8px;margin-bottom:0;padding:8px 12px 10px;background:#fffdf5;border-top:2px solid #e8dfc6;box-shadow:0 -6px 8px -6px rgba(0,0,0,.18)}
+.nt-card .ms-bts{position:sticky;bottom:0;z-index:3;padding:8px 0 4px;background:#fffdf5}
+.nt-banner{max-height:24vh}
+@media (min-height:760px){.nt-banner{max-height:32vh}}
+@media (max-height:700px){.nt-banner{max-height:14vh}.nt-banner .nt-titulo{font-size:14px}}
+/* estacoes (tenda de cura / mamoneiras), vara de pescar no chao */
+.p-natal-est .bola{background:none;border:0;width:auto;height:auto;box-shadow:none;transform:translateY(-34px)}
+.nt-est{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:#fff;border:3px solid #2e7d32;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.nt-est img{width:24px;height:24px;object-fit:contain}
+.nt-est-cura{border-color:#d7263d;color:#d7263d;font:900 20px/1 system-ui}
+.nt-vara img{width:84px;height:84px;object-fit:contain;filter:drop-shadow(0 0 6px #fff59d) drop-shadow(0 3px 3px rgba(0,0,0,.4))}
+.nt-vara-card{display:flex;justify-content:center;padding-top:12px}
+.nt-vara-card img{width:150px;height:150px;object-fit:contain}
+/* nome do alvo atual (da linha tracejada) e botoes laterais: mamoneira e tenda */
+#ntAlvo{position:fixed;left:50%;top:44px;transform:translateX(-50%);z-index:7;max-width:calc(100vw - 130px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:4px 10px;border-radius:999px;background:rgba(0,0,0,.62);color:#fff;font:700 12px system-ui,sans-serif;pointer-events:none}
+#ntAlvo.sec{background:rgba(46,125,50,.92)}
+.nt-lado{position:fixed;left:6px;width:44px;height:44px;z-index:7;padding:0;border-radius:50%;border:2px solid #fff;background:rgba(255,255,255,.95);box-shadow:0 2px 6px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation}
+#ntBtnMamona{top:150px;border-color:#2e7d32}
+#ntBtnMamona img{width:30px;height:30px;object-fit:contain}
+#ntBtnCura{top:200px;border-color:#d7263d;color:#d7263d;font:900 24px/1 system-ui}
+.nt-lado.sel{box-shadow:0 0 0 4px #ffd54f,0 2px 6px rgba(0,0,0,.35)}
+#ntBtnMamona.vazio{animation:msPulsa 1s ease-in-out infinite}
+.nt-arvore{display:flex;justify-content:center;padding-top:8px;background:#eaf6df}
+.nt-arvore img{width:210px;height:210px;object-fit:contain}
+/* enigmas aprovados: desenhos e numeros grandes, contraste alto (para ler no sol) */
+.nt-quebra{margin:8px 0;padding:8px;background:#fff;border:2px solid #455a64;border-radius:12px;color:#111}
+.nt-tab{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.nt-cel{display:flex;align-items:center;justify-content:center;gap:0;height:50px;border:2px solid #90a4ae;border-radius:8px;overflow:hidden}
+.nt-ei{width:30px;height:38px;object-fit:contain;flex:none}
+.nt-falta{border:3px dashed #d32f2f !important;border-radius:8px;color:#d32f2f;font:900 28px system-ui;display:inline-flex;align-items:center;justify-content:center;min-width:48px;padding:0 8px;min-height:40px}
+.nt-conta{display:flex;align-items:center;justify-content:center;gap:10px;min-height:44px;font:800 28px system-ui}
+.nt-ep{width:36px;height:40px;object-fit:contain}
+.nt-em{font-size:30px;line-height:1}
+.nt-sinos{display:flex;justify-content:center;align-items:center;gap:2px;min-height:40px}
+.nt-ops{display:flex;gap:8px;margin:8px 0 2px}
+.nt-op{flex:1;min-height:60px;display:flex;align-items:center;justify-content:center;gap:0;padding:4px 2px;border:3px solid #1b5e20;border-radius:12px;background:#fff;color:#111;font:900 30px system-ui;cursor:pointer;touch-action:manipulation;overflow:hidden}
+.nt-op .nt-ei{width:24px;height:34px}
+/* efeito da colheita: botao de municao crescendo e brilhando, mamonas voando e "+N" */
+#btnTrocaPedra.nt-enchendo{animation:ntEnche .5s ease-in-out infinite;border-color:#43a047 !important;transform-origin:50% 100%}
+#btnTrocaPedra.nt-enchendo #qtdPedra{font-size:20px;color:#1b5e20}
+@keyframes ntEnche{0%,100%{transform:scale(1.28);box-shadow:0 0 0 4px rgba(124,220,60,.85),0 0 18px 8px rgba(124,220,60,.55)}50%{transform:scale(1.5);box-shadow:0 0 0 9px rgba(124,220,60,.45),0 0 30px 14px rgba(124,220,60,.35)}}
+.nt-voa{position:fixed;left:0;top:0;width:34px;height:34px;margin:-17px 0 0 -17px;object-fit:contain;pointer-events:none;z-index:100010;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
+.nt-mais{position:fixed;transform:translate(-50%,-100%);z-index:100011;pointer-events:none;color:#fff;font:900 26px system-ui,sans-serif;text-shadow:0 0 4px #1b5e20,0 2px 4px #000;animation:ntSobe .85s ease-out forwards}
+@keyframes ntSobe{0%{opacity:0;margin-top:8px}20%{opacity:1}100%{opacity:0;margin-top:-48px}}
+/* popups CENTRALIZADOS na tela (margin:auto centra e, se o cartao for mais alto que a tela, continua dando para rolar desde o topo) */
+#ntTela>.ms-card,#ntPista>.ms-card,#ntCaderno>.ms-card,#ntSenha>.ms-card{margin:auto}
+#ntTela,#ntPista,#ntCaderno,#ntSenha{align-items:flex-start}
+/* o amigo do Mineu (cachorro em imagens) */
+.nt-cao{pointer-events:none;width:46px;height:80px}
+.nt-cao img{width:100%;height:100%;object-fit:contain;object-position:bottom;filter:drop-shadow(0 4px 3px rgba(0,0,0,.35))}
+/* o Donzito em pe/andando um pouco menor que o desenho (o sentado fica no tamanho original) */
+.nt-cao img.em-pe{transform:scale(.87);transform-origin:50% 99%}
+/* tela final da versao gratis: esconde o alvo e o painel por tras */
+body.nt-fim #ntAlvo,body.nt-fim #ntDev{display:none!important}
+</style>
 <style>/* bloco pesca */
 /* bloco pesca: botao de pescar, faixa "pescando", cartao do peixe e boia no lago */
 #btnPescar{position:fixed;left:50%;bottom:112px;transform:translateX(-50%);z-index:7;display:none;width:74px;height:74px;border-radius:50%;border:3px solid #29b6f6;background:rgba(255,255,255,.96);box-shadow:0 2px 8px rgba(0,0,0,.4);cursor:pointer;padding:0;line-height:1;touch-action:manipulation}
@@ -1614,10 +1803,12 @@ if (DADOS.livre && MUSICA_NO_JOGO) {
 #bAssimMesmo{display:none;background:none;border:0;color:#fff;text-decoration:underline;font-size:12px;text-align:center;opacity:.85;cursor:pointer;touch-action:manipulation;text-shadow:0 1px 3px rgba(0,0,0,.7)}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script>window.MGO_ATIVOS={"proprios":["monstros-3d.js","modelos/BlueDemon.gltf","modelos/Dragon_Evolved.gltf","modelos/Orc.gltf","bau-final.js","modelos/Chest_Wood.gltf","modelos/Chest_Wood.bin","modelos/T_Trim_Furniture_BaseColor.png","modelos/T_Trim_Metal_BaseColor.png","marco-moeda.js","modelos/rock_tallB.glb","modelos/logo-mgo-recortado.png","mineu-3d.js","pesca.js","trava-voltar.js","telemetria.js","pesquisa.js","pacote-obrigatorio.js"],"externos":["https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js","https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js","https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js"],"modulos":["three","three/addons/loaders/GLTFLoader.js","three/addons/utils/SkeletonUtils.js"]};</script>
+<script>window.MGO_ATIVOS={"proprios":["monstros-3d.js","modelos/BlueDemon.gltf","modelos/Dragon_Evolved.gltf","modelos/Orc.gltf","modelos/Dragon.gltf","bau-final.js","modelos/Chest_Wood.gltf","modelos/Chest_Wood.bin","modelos/T_Trim_Furniture_BaseColor.png","modelos/T_Trim_Metal_BaseColor.png","missao-enigma.js","banco-desafios.json","marco-moeda.js","modelos/rock_tallB.glb","modelos/logo-multiverso-mgo.png","missao-natal.js","natal-props.js","natal/portal.png","natal/padaria.png","natal/oficina.png","natal/sinos.png","natal/biblioteca.png","natal/arvore.png","natal/rena.png","natal/taberna.png","natal/caverna.png","natal/final.png","natal/duendes.png","natal/biscoitos.png","natal/caixas.png","natal/objetos.png","natal/seta.png","joystick.js","natal/mamona.png","natal/vara.png","natal/cao-parado.png","natal/cao-andar-1.png","natal/cao-andar-2.png","natal/cao-rabo.png","natal/cao-sentado-esq.png","natal/cao-sentado-meio.png","natal/cao-sentado-dir.png","mineu-3d.js","pesca.js","trava-voltar.js","telemetria.js","pesquisa.js","pacote-obrigatorio.js"],"externos":["https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js","https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js","https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js"],"modulos":["three","three/addons/loaders/GLTFLoader.js","three/addons/utils/SkeletonUtils.js"]};</script>
 <script type="module" src="monstros-3d.js"></script>
 <script type="module" src="bau-final.js"></script>
+<script src="missao-enigma.js"></script>
 <script type="module" src="marco-moeda.js"></script>
+<script type="module" src="missao-natal.js"></script>
 <script type="module" src="mineu-3d.js"></script>
 <script src="pesca.js"></script>
 <script src="trava-voltar.js"></script>

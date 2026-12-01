@@ -14,8 +14,9 @@ cena.add(new THREE.AmbientLight(0xffffff, 2.4));
 const sol = new THREE.DirectionalLight(0xffffff, 1.5); sol.position.set(-20, 40, 30); cena.add(sol);
 const camera = new THREE.Camera(), relogio = new THREE.Clock();
 
-let pos = null, estado = 'travado', modelo = null, falhou = false, grupo = null, mixer = null, fechadoAc = null, abrirAc = null;
-let tAbriu = 0, geradas = 0, avisouTravado = 0, moedas = [];
+let oculto = false, pos = null, estado = 'travado', modelo = null, falhou = false, grupo = null, mixer = null, fechadoAc = null, abrirAc = null;
+let tAbriu = 0, geradas = 0, avisouTravado = 0, moedas = [], esperandoSenha = false, cooldownSenha = 0;
+const missao = () => (window.MGO_MISSAO && window.MGO_MISSAO.ativa() ? window.MGO_MISSAO : null); // missaoEnigma ligada: o bau so abre com todas as pistas E a senha certa
 const geoMoeda = new THREE.CylinderGeometry(0.2, 0.2, 0.045, 22);
 const matMoeda = new THREE.MeshStandardMaterial({ color: 0xffd23f, metalness: 0.35, roughness: 0.35, emissive: 0x9a6a00, emissiveIntensity: 0.9 });
 
@@ -78,12 +79,18 @@ function passo(dt, agora) {
   grupo.position.set(dx, 0, dz);
   const temFinal = inimigos.some((i) => i.final), finalVivo = inimigos.some((i) => i.final && i.vivo);
   if (estado === 'travado') {
-    if (temFinal && !finalVivo) { estado = 'liberado'; aviso('O chefão caiu! Vá até o baú do tesouro! 💰'); setTimeout(() => { if (estado === 'liberado') aviso(''); }, 4500); }
-    else if (dist < DIST_AVISO_M && agora - avisouTravado > 8000) { avisouTravado = agora; aviso('🔒 O baú está trancado! Derrote o chefão final.'); setTimeout(() => { if (estado === 'travado') aviso(''); }, 2800); }
+    const faltam = missao() ? missao().faltam() : 0;
+    if (temFinal && !finalVivo && faltam === 0) { estado = 'liberado'; aviso('O chefão caiu! Vá até o baú do tesouro! 💰'); setTimeout(() => { if (estado === 'liberado') aviso(''); }, 4500); }
+    else if (dist < DIST_AVISO_M && agora - avisouTravado > 8000) { avisouTravado = agora; aviso(faltam > 0 ? '🔒 O baú está trancado! Faltam ' + faltam + ' pista(s) do cofre: vença os pontos do mapa.' : '🔒 O baú está trancado! Derrote o chefão final.'); setTimeout(() => { if (estado === 'travado') aviso(''); }, 2800); }
   }
   if (estado === 'liberado') {
     grupo.scale.setScalar(1 + 0.05 * Math.sin(agora / 180)); // balanca de leve: chama a atencao
-    if (dist <= DIST_ABRIR_M) { grupo.scale.setScalar(1); abrir(agora); }
+    if (dist <= DIST_ABRIR_M) {
+      grupo.scale.setScalar(1);
+      if (missao() && missao().exigeSenha()) { // pede a senha de 3 numeros (as pistas estao no caderno)
+        if (!esperandoSenha && agora > cooldownSenha) { esperandoSenha = true; missao().pedirSenha(() => { esperandoSenha = false; abrir(performance.now()); }, () => { esperandoSenha = false; cooldownSenha = performance.now() + 8000; }); }
+      } else abrir(agora);
+    }
   }
   if (estado === 'abrindo') {
     const t = agora - tAbriu;
@@ -98,7 +105,7 @@ const camada = {
   id: 'bau-final', type: 'custom', renderingMode: '3d',
   onAdd(map, gl) { this.map = map; this.renderer = new THREE.WebGLRenderer({ canvas: map.getCanvas(), context: gl, antialias: true }); this.renderer.autoClear = false; },
   render(gl, args) {
-    if (!pos) return;
+    if (!pos || oculto) return;
     const dt = Math.min(0.1, relogio.getDelta()), agora = performance.now();
     passo(dt, agora); if (mixer) mixer.update(dt);
     if (!grupo) { this.map.triggerRepaint(); return; }
@@ -116,6 +123,7 @@ if (mapa.loaded()) ligar(); else mapa.on('load', ligar);
 
 // API que o jogo usa (proto-modelo.html): colocar(lat,lng) no lugar da chegada; temBau() para nao celebrar sozinho; reiniciar() ao comecar um novo nivel
 window.MGO_BAU = {
+  ocultar(b) { oculto = !!b; mapa.triggerRepaint(); }, // missaoNatal: o bau so aparece quando e o ponto atual
   colocar(lat, lng) { limparTudo(); pos = { lat, lng }; mapa.triggerRepaint(); },
   reiniciar() { limparTudo(); pos = null; },
   temBau() { return !!pos && !falhou; },
