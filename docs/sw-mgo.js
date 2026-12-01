@@ -23,6 +23,21 @@ self.addEventListener('message', (e) => {
 async function daRede(req, off) { if (off) throw new Error('offline-teste'); return fetch(req); }
 async function guardar(nome, req, resp) { try { if (resp && (resp.ok || resp.type === 'opaque')) { const c = await caches.open(nome); await c.put(req, resp.clone()); } } catch (e) {} return resp; }
 
+// Acha a página guardada. A Cloudflare tira o ".html" do endereço (jogo-parcao.html vira jogo-parcao),
+// então procura pelo endereço pedido e também pela outra forma dele.
+async function paginaGuardada(req) {
+  const url = new URL(req.url), formas = [req.url];
+  if (/\.html$/.test(url.pathname)) { url.pathname = url.pathname.slice(0, -5); formas.push(url.href); }
+  else if (!/\/$|\.[a-z0-9]+$/i.test(url.pathname)) { url.pathname += '.html'; formas.push(url.href); }
+  const c = await caches.open(APP);
+  for (const forma of formas) {
+    const r = (await c.match(forma, { ignoreSearch: true })) || (await caches.match(forma, { ignoreSearch: true }));
+    // resposta que passou por redirecionamento não pode abrir uma página: copia sem essa marca
+    if (r) return r.redirected ? new Response(await r.blob(), { status: r.status, headers: r.headers }) : r;
+  }
+  return null;
+}
+
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
@@ -36,8 +51,8 @@ self.addEventListener('fetch', (e) => {
         const r = await Promise.race([daRede(req, off), new Promise((_, rej) => setTimeout(() => rej(new Error('lento')), 4000))]);
         return guardar(APP, req, r);
       } catch (err) {
-        const c = await caches.open(APP);
-        return (await c.match(req, { ignoreSearch: true })) || (await caches.match(req, { ignoreSearch: true })) || new Response('Sem internet e esta página ainda não foi baixada.', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+        const guardada = await paginaGuardada(req);
+        return guardada || new Response('Sem internet e esta página ainda não foi baixada.', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
       }
     }
 
