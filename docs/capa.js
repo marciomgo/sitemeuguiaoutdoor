@@ -1,5 +1,5 @@
 // CAPA DE FANTASIA = a BASE do site. A cena (parque REAL; fantasia so dentro do portal de pedra; Mineu e Donzito de frente) fica SEMPRE atras de tudo.
-// Na home mostra logo, frase e botoes; ao escolher Mapa ou Como funciona, a cena escurece e vira fundo, e o menu (abas) aparece por cima.
+// Na home mostra logo, frase e botoes; ao escolher Mapa ou Como Jogar, a cena escurece e vira fundo, e o menu (abas) aparece por cima.
 (function () {
   'use strict';
   var q = new URLSearchParams(location.search);
@@ -21,7 +21,7 @@
       '<header class="c-topo"><div class="c-logo" data-ir="inicio"><img class="c-frente" src="logo-multiverso-mgo.png" alt="Multiverso MGO"></div>' +
         '<p class="c-frase">Um portal se abriu no parque</p></header>' +
       '<nav class="c-botoes">' +
-        '<button type="button" class="c-jogar" data-c="jogar"><b>Jogar grátis</b><small>Escolha o parque · sem cadastro</small></button>' +
+        '<button type="button" class="c-jogar" data-c="jogar"><b>Teste grátis</b><small>Escolha o parque · sem cadastro</small></button>' +
         (document.body.classList.contains('so-gratis') ? '' : '<div class="c-linha"><button type="button" class="c-menor" data-c="conta">Entrar</button></div>') +
       '</nav>';
     document.body.insertBefore(capa, document.body.firstChild);
@@ -113,7 +113,7 @@
   }
 
   criar();
-  // tocar numa aba (Mapa / Como funciona) estando na home: sai da home (a tela da aba quem abre e o proprio menu)
+  // tocar numa aba (Mapa / Como Jogar) estando na home: sai da home (a tela da aba quem abre e o proprio menu)
   document.addEventListener('click', function (ev) {
     var b = ev.target.closest && ev.target.closest('.aba[data-tela]');
     if (!b || !emHome) return;
