@@ -16,8 +16,8 @@
     '<header class="c-topo"><div class="c-placa"><img src="logo-multiverso-mgo.png" alt="Multiverso MGO"></div>' +
       '<p class="c-frase">Um portal se abriu no parque</p></header>' +
     '<nav class="c-botoes">' +
-      '<button type="button" class="c-jogar" data-c="jogar"><b>Jogar grátis</b><small>Missão de Natal · Fase 1</small></button>' +
-      '<div class="c-linha"><button type="button" class="c-menor" data-c="mapa">Ver os parques</button><button type="button" class="c-menor" data-c="conta">Entrar</button></div>' +
+      '<button type="button" class="c-jogar" data-c="jogar"><b>Jogar grátis</b><small>Aventura no parque · sem cadastro</small></button>' +
+      '<div class="c-linha"><button type="button" class="c-menor" data-c="mapa">Ver os parques</button>' + (document.body.classList.contains('so-gratis') ? '' : '<button type="button" class="c-menor" data-c="conta">Entrar</button>') + '</div>' +
       '<button type="button" class="c-elo" data-c="como">Como funciona</button>' +
     '</nav>';
   document.body.appendChild(capa);
@@ -37,7 +37,8 @@
     });
   });
   // quem ja tem conta aberta ve "Minha conta"
-  try { if (localStorage.getItem('mgo-conta')) capa.querySelector('[data-c="conta"]').textContent = 'Minha conta'; } catch (e) {}
+  try { var bc = capa.querySelector('[data-c="conta"]'); if (bc && localStorage.getItem('mgo-conta')) bc.textContent = 'Minha conta'; } catch (e) {}
+  if (!capa.querySelector('[data-c="conta"]')) capa.querySelector('.c-linha').style.gridTemplateColumns = '1fr';
 
   /* enquadra a cena: Mineu e Donzito (que vao ate ~91% da altura) nunca ficam atras dos botoes */
   var palco = capa.querySelector('.c-palco'), PORTAL = { y: 0.40, raio: 0.28 }, cena = { h: 0, w: 0 };

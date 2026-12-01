@@ -252,7 +252,7 @@ function iniciarBloco() {
   };
   function abrirIntro() {
     const f = FALAS.largada;
-    mostrarTela(cabecalho({ nome: 'Fase 1 · O portal do Natal', img: 'portal' }, '') + '<h2 class="nt-h">' + f[0] + '</h2><p class="nt-p">' + f[1] + '</p><div class="ms-bts"><button class="ms-bt ms-ok" type="button" id="ntOk">' + f[2] + '</button></div>', () => {
+    mostrarTela(cabecalho({ nome: 'O portal do Natal', img: 'portal' }, '') + '<h2 class="nt-h">' + f[0] + '</h2><p class="nt-p">' + f[1] + '</p><div class="ms-bts"><button class="ms-bt ms-ok" type="button" id="ntOk">' + f[2] + '</button></div>', () => {
       document.getElementById('ntOk').onclick = () => { som('ok'); fecharTela(); msg('Sigam a linha tracejada até: ' + ROTEIRO[0].nome + '.', 5000); };
     });
   }
@@ -500,8 +500,8 @@ function iniciarBloco() {
   function fimDaFase() {
     try {
       const cx = document.querySelector('#parabens .caixaP'); if (!cx || cx.dataset.fase) return; cx.dataset.fase = '1';
-      cx.querySelector('h2').textContent = 'Fase 1 completa!';
-      cx.querySelector('p').textContent = 'Vocês abriram o baú e salvaram a Estrela do Natal. A missão continua nas próximas fases: R$ 9,90, em breve.';
+      cx.querySelector('h2').textContent = 'Aventura completa!';
+      cx.querySelector('p').textContent = 'Vocês abriram o baú e salvaram a Estrela do Natal! Contem o que acharam: é isso que vai decidir as próximas aventuras.';
       document.getElementById('bDeNovo').onclick = () => { location.reload(); };
       const b = document.createElement('button'); b.type = 'button'; b.id = 'ntInicio'; b.textContent = 'Voltar ao início'; b.onclick = () => { location.href = '/'; }; cx.appendChild(b);
     } catch (e) { console.error('[natal] fim da fase', e); }
@@ -515,7 +515,7 @@ function iniciarBloco() {
   function aoCair() {
     if (M.caiu) return; M.caiu = true; vidaMineu = 0; pintaVidaMineu(); som('erro');
     el.pista.style.display = 'none'; el.caderno.style.display = 'none'; el.senha.style.display = 'none';
-    mostrarTela(cabecalho({ nome: 'Fase 1', img: 'caverna' }, '') + '<h2 class="nt-h">O Mineu caiu!</h2><p class="nt-p">A fase recomeça do início. Desta vez, cuidem da vida na <b>tenda de cura</b> e fujam das bolas de fogo.</p><div class="ms-bts"><button class="ms-bt ms-ok" type="button" id="ntRecomecar">Recomeçar a fase</button><button class="ms-bt" type="button" id="ntSairFase">Voltar ao início</button></div>', () => {
+    mostrarTela(cabecalho({ nome: 'O portal do Natal', img: 'caverna' }, '') + '<h2 class="nt-h">O Mineu caiu!</h2><p class="nt-p">A aventura recomeça do início. Desta vez, cuidem da vida na <b>tenda de cura</b> e fujam das bolas de fogo.</p><div class="ms-bts"><button class="ms-bt ms-ok" type="button" id="ntRecomecar">Recomeçar</button><button class="ms-bt" type="button" id="ntSairFase">Voltar ao início</button></div>', () => {
       document.getElementById('ntRecomecar').onclick = () => recomecarFase();
       document.getElementById('ntSairFase').onclick = () => recomecarFase('/');
     });

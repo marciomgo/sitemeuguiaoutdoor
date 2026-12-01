@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Multiverso MGO - Missões nos parques</title>
+<title>Multiverso MGO - Aventuras nos parques</title>
 <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Lilita+One&display=swap" rel="stylesheet">
@@ -139,9 +139,14 @@ h2{font-family:var(--tt);font-weight:400;font-size:22px;color:var(--or2);margin-
   .folha{right:20px;top:70px;width:380px;max-height:calc(100dvh - 90px)}
 }
 @media(prefers-reduced-motion:reduce){.guia img.fala,.eu i{animation:none}}
+/* SO O GRATIS: sem conta e sem venda */
+body.so-gratis .aba[data-tela="vConta"],body.so-gratis #opNatal,body.so-gratis [data-natal]{display:none}
+body.so-gratis .escolhas{grid-template-columns:1fr}
+body.so-gratis .op.gratis .foto{height:92px}
+@media(min-width:760px){body.so-gratis .op.gratis .foto{height:190px}}
 </style>
 </head>
-<body>
+<body class="so-gratis"><!-- so-gratis: esconde conta e venda; tirar a classe para religar -->
 <div id="app">
   <header class="topo">
     <button class="logo" data-tela="vMapa" aria-label="Multiverso MGO, voltar ao mapa"><img src="logo-multiverso-mgo.png" alt="Multiverso MGO" width="832" height="565"></button>
@@ -158,7 +163,7 @@ h2{font-family:var(--tt);font-weight:400;font-size:22px;color:var(--or2);margin-
     <div class="escolhas">
       <button class="op gratis" id="opGratis">
         <span class="selo">GRÁTIS</span><span class="foto"><img class="mi" src="mineu-estilingue-1.png" alt="Mineu"><img class="dz" src="donzito-sentado.png" alt="Donzito, o cachorro"></span>
-        <span class="txt"><b>Jogar agora</b><small>Fase 1 da Missão de Natal, sem cadastro</small></span>
+        <span class="txt"><b>Jogar agora</b><small>Aventura no parque, grátis e sem cadastro</small></span>
       </button>
       <button class="op natal" id="opNatal">
         <span class="selo">EM BREVE</span><span class="foto"></span>
@@ -175,9 +180,8 @@ h2{font-family:var(--tt);font-weight:400;font-size:22px;color:var(--or2);margin-
     <div class="rolagem"><div>
       <h2>Como funciona</h2>
       <div class="passo"><b>1</b><div><h4>Escolha um parque</h4><p>São 5 parques de Porto Alegre no mapa. Vá até um deles com o celular.</p></div></div>
-      <div class="passo"><b>2</b><div><h4>Jogue a Fase 1 de graça</h4><p>A Missão de Natal é dividida em fases. Na Fase 1, um portal se abre no parque: siga a linha, resolva os enigmas dos duendes e abra o baú. Não pede cadastro e o seu progresso não fica salvo.</p></div></div>
-      <div class="passo"><b>3</b><div><h4>Gostou? Siga para as próximas fases</h4><p>As próximas fases custam <b>R$ 9,90</b> por pessoa. Você cria seu login e senha para acessar as suas missões.</p></div></div>
-      <div class="passo"><b>4</b><div><h4>Complete no seu ritmo</h4><p>Você tem 12 meses para completar, em qualquer um dos parques. Terminou antes? Pode jogar de novo dentro dos 12 meses.</p></div></div>
+      <div class="passo"><b>2</b><div><h4>Atravesse o portal</h4><p>Um portal se abre no parque: siga a linha, resolva os enigmas dos duendes e abra o baú. É grátis e não pede cadastro. O seu progresso não fica salvo.</p></div></div>
+      <div class="passo"><b>3</b><div><h4>Conte o que achou</h4><p>No fim aparecem umas perguntas rápidas. As respostas vão decidir o que fazemos em seguida.</p></div></div>
       <div class="caixa"><h4>Antes de sair de casa</h4><p>Leve o celular carregado, com GPS e internet. Na primeira vez o jogo baixa o parque, de preferência no Wi-Fi.</p></div>
       <div class="caixa"><h4>Segurança em primeiro lugar</h4><p>Criança sempre acompanhada de um adulto. Olhe por onde anda e não atravesse ruas olhando para a tela.</p></div>
       <button class="btn verde" id="comoJogar">Começar de graça</button>
@@ -215,7 +219,7 @@ var FALAS=[
   'Oi! Eu sou o Mineu, o seu guia. Quer experimentar? Toque em "Jogar agora".',
   'Toque num parque no mapa pra ver o que dá pra fazer lá.',
   'Está em casa? Dá pra treinar a mira antes de ir pro parque.',
-  'A Fase 1 da Missão de Natal é de graça!'
+  'Tem um portal escondido nos parques. Vamos atravessar?'
 ];
 var qual=0,digita=null;
 function falar(txt){
@@ -361,7 +365,7 @@ function abrirParque(p){
   var d=km(p);
   abrirFolha('Parque '+p.nome,
     (d!==null&&d<80?'<p class="nota" style="margin:-4px 0 0">'+textoKm(d)+'</p>':'')+avisoComputador()+
-    '<a class="btn verde" href="jogo-'+p.id+'.html">Jogar grátis aqui<small>Fase 1 da Missão de Natal</small></a>'+
+    '<a class="btn verde" href="jogo-'+p.id+'.html">Jogar grátis aqui<small>Aventura no parque</small></a>'+
     '<button class="btn natal" data-natal>Próximas fases · R$ 9,90<small>Em breve</small></button>'+
     '<a class="btn linha" href="mapa3d-livre.html">Estou em casa: treinar<small>Treino de mira, de qualquer lugar</small></a>');
   voarPara(p);falar('Parque '+p.nome+'! Se você já estiver lá, é só tocar em "Jogar grátis aqui".');
