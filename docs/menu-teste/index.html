@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Multiverso MGO - Missões nos parques</title>
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Lilita+One&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f1e3c6;--bg2:#ead8b2;--card:#fff8e8;--line:#b98a4e;--ink:#4a2c14;--or:#f58220;--or2:#b4540c;--gold:#e0a21a;--mut:#8a6a44;--verde:#2c7539;--natal:#a3262a;--px:'Fredoka','Trebuchet MS',sans-serif;--tt:'Lilita One','Fredoka',sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background-color:var(--bg);background-image:radial-gradient(rgba(150,100,40,.10) 1px,transparent 1.5px),radial-gradient(rgba(255,255,255,.35) 1px,transparent 1.5px);background-size:14px 14px,23px 23px;background-position:0 0,7px 9px;color:var(--ink);font-family:var(--px)}
+#app{height:100vh;height:100dvh;display:flex;flex-direction:column;max-width:1200px;margin:0 auto}
+button,a{font-family:var(--px)}
+button:focus-visible,a:focus-visible{outline:3px solid #2f7bff;outline-offset:2px}
+
+.topo{display:flex;align-items:center;gap:6px;padding:10px 10px 8px;background:linear-gradient(#6b3f1c,#4a2c14);border-radius:0 0 18px 18px;box-shadow:0 4px 0 #2f1b0c}
+.logo{font-family:var(--tt);font-size:14px;color:#ffd978;margin-right:auto;text-shadow:0 2px 0 #8a3f08;letter-spacing:.5px;white-space:nowrap}
+.aba{font-weight:600;font-size:10px;color:#f3dcae;background:rgba(255,255,255,.08);border:0;border-radius:999px;padding:8px 8px;cursor:pointer;white-space:nowrap}
+@media(max-width:359px){.topo{flex-wrap:wrap}.logo{width:100%;text-align:center}}
+.aba.on{background:linear-gradient(#ffa24a,#f58220);color:var(--ink);box-shadow:0 3px 0 #b4540c}
+
+.tela{display:none;flex:1;min-height:0}
+.tela.on{display:block}
+#vMapa.on{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);gap:9px;padding:9px}
+.rolagem{height:100%;overflow:auto;padding:16px 14px 30px}
+.rolagem>div{max-width:560px;margin:0 auto}
+h2{font-family:var(--tt);font-weight:400;font-size:22px;color:var(--or2);margin-bottom:6px;letter-spacing:.3px}
+
+.guia{display:flex;gap:10px;align-items:center}
+.guia img{width:62px;height:62px;flex:none;border-radius:50%;object-fit:cover;object-position:50% 12%;background:radial-gradient(#ffe9bd,#f0c98a);border:3px solid var(--card);box-shadow:0 0 0 3px var(--line),0 6px 8px rgba(74,44,20,.3)}
+.guia img.fala{animation:fala .3s ease-in-out infinite}
+@keyframes fala{50%{transform:translateY(-3px)}}
+.balao{position:relative;flex:1;min-width:0;background:#fffdf5;border:3px solid var(--line);border-radius:18px;padding:8px 11px;font-size:13px;font-weight:500;line-height:1.35;min-height:62px;box-shadow:0 4px 0 rgba(185,138,78,.5);cursor:pointer;display:flex;align-items:center}
+.balao:before{content:'';position:absolute;left:-13px;top:50%;margin-top:-9px;border:9px solid transparent;border-right:11px solid var(--line)}
+.balao:after{content:'';position:absolute;left:-8px;top:50%;margin-top:-7px;border:7px solid transparent;border-right:9px solid #fffdf5}
+
+.escolhas{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.op{position:relative;display:flex;flex-direction:column;text-align:left;background:var(--card);color:var(--ink);border:3px solid var(--line);border-radius:18px;overflow:hidden;cursor:pointer;box-shadow:0 5px 0 rgba(185,138,78,.6);min-width:0}
+.op:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(185,138,78,.6)}
+.op .foto{display:block;height:98px;width:100%;background-size:cover;background-position:center}
+.op.gratis{border-color:var(--verde)}
+.op.gratis .foto{display:flex;justify-content:center;align-items:flex-end;padding:0 0 3px;background:radial-gradient(circle at 50% 30%,#d9f2a8,#6fae55)}
+.op .foto img{display:block;width:auto;filter:drop-shadow(0 3px 3px rgba(30,50,10,.4))}
+.op .foto .mi{height:94%}
+.op .foto .dz{height:79%;margin-left:-4px}
+.op.natal{border-color:var(--natal)}
+.op.natal .foto{background-image:url(../natal-teste/natal/portal.png)}
+.op .txt{display:block;padding:6px 10px 9px}
+.op b{display:block;font-family:var(--tt);font-weight:400;font-size:17px;line-height:1.1}
+.op.gratis b{color:var(--verde)}
+.op.natal b{color:var(--natal)}
+.op small{display:block;font-size:12px;font-weight:600;color:var(--mut);margin-top:2px;line-height:1.2}
+.selo{position:absolute;left:6px;top:6px;font-size:11px;font-weight:700;border-radius:99px;padding:3px 9px;color:#fff;background:var(--verde);border:2px solid #fff}
+.natal .selo{background:var(--natal)}
+
+.mapaBox{position:relative;min-height:0;border:4px solid var(--line);border-radius:20px;box-shadow:0 5px 0 rgba(185,138,78,.6);overflow:hidden;background:linear-gradient(#ffd9a0,#ffeed0 60%,#cfe3ee)}
+#mapa{position:absolute!important;inset:0;width:auto!important;height:auto!important}
+.maplibregl-canvas{outline:none}
+.maplibregl-ctrl-attrib{font-size:9px!important}
+.ctl{position:absolute;left:8px;top:8px;z-index:6;display:flex;gap:6px;flex-wrap:wrap}
+.ctl button{font-weight:700;font-size:12px;color:var(--ink);background:var(--card);border:3px solid var(--line);border-radius:14px;padding:6px 10px;cursor:pointer;box-shadow:0 3px 0 rgba(185,138,78,.6)}
+.ctl button.on{background:var(--or);color:#fff}
+
+.pq{cursor:pointer;width:36px;height:40px;background:#eaf6d2;border:0;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);padding:3px;display:block}
+.pq i{display:flex;align-items:center;justify-content:center;width:100%;height:100%;background:linear-gradient(#5fbb70,#2c7539);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);font-style:normal;font-size:17px}
+.pqNome{position:absolute;white-space:nowrap;font-size:11px;font-weight:700;background:var(--verde);color:#eaf6d2;padding:3px 7px;border-radius:6px;box-shadow:0 2px 0 rgba(0,0,0,.3);pointer-events:none}
+.lado-cima .pqNome{bottom:42px;left:50%;transform:translateX(-50%)}
+.lado-baixo .pqNome{top:42px;left:50%;transform:translateX(-50%)}
+.lado-esq .pqNome{right:40px;top:50%;transform:translateY(-50%)}
+.lado-dir .pqNome{left:40px;top:50%;transform:translateY(-50%)}
+.eu i{display:block;width:18px;height:18px;border-radius:50%;background:#2f7bff;border:3px solid #fff;animation:eu 2s infinite}
+@keyframes eu{0%{box-shadow:0 0 0 0 rgba(47,123,255,.55)}100%{box-shadow:0 0 0 16px rgba(47,123,255,0)}}
+
+.folha{position:fixed;z-index:120;display:none;background:var(--card);border:4px solid var(--gold);border-radius:22px;box-shadow:0 10px 30px rgba(74,44,20,.45);padding:14px;overflow:auto}
+.folha.on{display:block}
+.folha h3,.modal h3{font-family:var(--tt);font-weight:400;font-size:21px;color:var(--or2);line-height:1.15}
+.cab{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;margin-bottom:10px}
+.x{flex:none;font-weight:700;font-size:13px;background:transparent;color:var(--mut);border:2px solid var(--line);border-radius:12px;padding:5px 10px;cursor:pointer}
+.btn{display:block;width:100%;text-align:center;text-decoration:none;font-weight:700;font-size:15px;line-height:1.2;border:0;border-radius:14px;padding:12px 14px;cursor:pointer;margin-top:11px;color:var(--ink);background:linear-gradient(#ffd566,#e0a21a);box-shadow:0 5px 0 #a8740a}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #a8740a}
+.btn small{display:block;font-size:11px;font-weight:600;opacity:.85;margin-top:2px}
+.btn.verde{color:#fff;background:linear-gradient(#5fbb70,#2c7539);box-shadow:0 5px 0 #1d5226}
+.btn.natal{color:#fff;background:linear-gradient(#cf4548,#a3262a);box-shadow:0 5px 0 #6d1417}
+.btn.linha{background:transparent;color:var(--ink);border:2px solid var(--line);box-shadow:none}
+.grade{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.grade .btn{display:flex;flex-direction:column;justify-content:center;font-size:14px;padding:10px 8px}
+.grade .btn:last-child:nth-child(odd){grid-column:1/-1}
+.nota{font-size:13px;font-weight:500;color:var(--mut);line-height:1.4;margin-top:10px}
+.aviso{font-size:13px;font-weight:600;background:#fff3cf;border:2px solid var(--gold);border-radius:12px;padding:8px 10px;margin-top:10px;line-height:1.35}
+
+.fundo{position:fixed;inset:0;background:rgba(40,22,8,.7);z-index:200;display:none;align-items:center;justify-content:center;padding:14px}
+.fundo.on{display:flex}
+.modal{background:var(--card);border:4px solid var(--gold);border-radius:24px;box-shadow:0 12px 40px rgba(0,0,0,.45);padding:18px;max-width:420px;width:100%;max-height:92dvh;overflow:auto}
+
+.passo{display:flex;gap:12px;align-items:flex-start;margin:14px 0}
+.passo>b{flex:none;width:30px;height:30px;border-radius:50%;background:var(--or);color:#fff;text-align:center;line-height:30px;font-family:var(--tt);font-weight:400}
+.passo h4,.caixa h4{font-size:16px;margin-bottom:3px}
+.passo p,.caixa p{font-size:14px;color:var(--mut);line-height:1.4;font-weight:500}
+.caixa{background:var(--bg2);border:2px solid var(--line);border-radius:14px;padding:11px 13px;margin:12px 0}
+
+@media(max-width:759px){
+  .folha{left:8px;right:8px;bottom:8px;max-height:66dvh}
+  body.foco .guia,body.foco .escolhas{display:none}
+  body.foco #vMapa.on{grid-template-rows:minmax(0,1fr)}
+}
+@media(max-height:640px) and (max-width:759px){.op .foto{height:66px}.guia img{width:50px;height:50px}.balao{min-height:50px}}
+@media(min-width:760px){
+  .logo{font-size:20px}.aba{font-size:13px;padding:9px 16px}
+  #vMapa.on{grid-template-columns:380px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:16px;padding:16px}
+  .guia{grid-column:1;grid-row:1}
+  .guia img{width:78px;height:78px}.balao{font-size:15px;min-height:80px}
+  .escolhas{grid-column:1;grid-row:2;grid-template-columns:1fr;align-content:start;gap:14px;overflow:auto;padding-bottom:6px}
+  .op .foto{height:150px}.op b{font-size:21px}.op small{font-size:13px}
+  .mapaBox{grid-column:2;grid-row:1/3}
+  .folha{right:20px;top:70px;width:380px;max-height:calc(100dvh - 90px)}
+}
+@media(prefers-reduced-motion:reduce){.guia img.fala,.eu i{animation:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topo">
+    <div class="logo">MULTIVERSO MGO</div>
+    <button class="aba on" data-tela="vMapa">MAPA</button>
+    <button class="aba" data-tela="vComo">COMO FUNCIONA</button>
+    <button class="aba" data-tela="vConta">ENTRAR</button>
+  </header>
+
+  <main class="tela on" id="vMapa">
+    <div class="guia">
+      <img id="mineu" src="../mineu-comemora.png" alt="Mineu, o seu guia">
+      <div class="balao" id="balao" role="button" tabindex="0"><span id="fala"></span></div>
+    </div>
+    <div class="escolhas">
+      <button class="op gratis" id="opGratis">
+        <span class="selo">GRÁTIS</span><span class="foto"><img class="mi" src="../mineu-estilingue-1.png" alt="Mineu"><img class="dz" src="donzito-sentado.png" alt="Donzito, o cachorro"></span>
+        <span class="txt"><b>Jogar agora</b><small>Combate no parque, sem cadastro</small></span>
+      </button>
+      <button class="op natal" id="opNatal">
+        <span class="selo">EM BREVE</span><span class="foto"></span>
+        <span class="txt"><b>Missão de Natal</b><small>R$ 9,90 · 12 meses para completar</small></span>
+      </button>
+    </div>
+    <div class="mapaBox">
+      <div id="mapa"></div>
+      <div class="ctl"><button id="bGeral">Visão geral</button><button id="bTour">Tour 3D</button><button id="bEu">Onde estou</button></div>
+    </div>
+  </main>
+
+  <section class="tela" id="vComo">
+    <div class="rolagem"><div>
+      <h2>Como funciona</h2>
+      <div class="passo"><b>1</b><div><h4>Escolha um parque</h4><p>São 5 parques de Porto Alegre no mapa. Vá até um deles com o celular.</p></div></div>
+      <div class="passo"><b>2</b><div><h4>Jogue grátis</h4><p>Caminhe pelo parque, enfrente os monstros e abra o baú. Não pede cadastro e o seu progresso não fica salvo.</p></div></div>
+      <div class="passo"><b>3</b><div><h4>Gostou? Venha para as missões</h4><p>A Missão de Natal custa <b>R$ 9,90</b> por pessoa, paga por Pix. Você cria seu login e senha para acessar as suas missões.</p></div></div>
+      <div class="passo"><b>4</b><div><h4>Complete no seu ritmo</h4><p>Você tem 12 meses para completar, em qualquer um dos parques. Terminou antes? Pode jogar de novo dentro dos 12 meses.</p></div></div>
+      <div class="caixa"><h4>Antes de sair de casa</h4><p>Leve o celular carregado, com GPS e internet. Na primeira vez o jogo baixa o parque, de preferência no Wi-Fi.</p></div>
+      <div class="caixa"><h4>Segurança em primeiro lugar</h4><p>Criança sempre acompanhada de um adulto. Olhe por onde anda e não atravesse ruas olhando para a tela.</p></div>
+      <button class="btn verde" id="comoJogar">Jogar grátis</button>
+    </div></div>
+  </section>
+
+  <section class="tela" id="vConta">
+    <div class="rolagem"><div>
+      <h2>Minhas missões</h2>
+      <div class="caixa"><h4>Login em construção</h4><p>Aqui você vai entrar com e-mail e senha para ver as missões que comprou. Para o jogo grátis não precisa de conta.</p></div>
+      <button class="btn verde" data-tela="vMapa">Voltar ao mapa</button>
+    </div></div>
+  </section>
+</div>
+
+<aside class="folha" id="folha" aria-live="polite"></aside>
+<div class="fundo" id="fundo"><div class="modal" id="modal" role="dialog" aria-modal="true"></div></div>
+
+<script>
+(function(){
+'use strict';
+var PARQUES=[
+  {id:'parcao',nome:'Parcão',lng:-51.2026,lat:-30.0268,lado:'cima'},
+  {id:'germania',nome:'Germânia',lng:-51.1700,lat:-30.0236,lado:'cima'},
+  {id:'farroupilha',nome:'Farroupilha',lng:-51.2160,lat:-30.0388,lado:'dir'},
+  {id:'harmonia',nome:'Harmonia',lng:-51.2310,lat:-30.0405,lado:'esq'},
+  {id:'marinha-do-brasil',nome:'Marinha do Brasil',lng:-51.2265,lat:-30.0455,lado:'baixo'}
+];
+var TOQUE=('ontouchstart' in window)||navigator.maxTouchPoints>0;
+var $=function(id){return document.getElementById(id)};
+var MAPA=null,eu=null,minhaPos=null,vigia=null,tourT=null,tourOn=false;
+
+/* ---------- Mineu, o guia ---------- */
+var FALAS=[
+  'Oi! Eu sou o Mineu, o seu guia. Quer experimentar? Toque em "Jogar agora".',
+  'Toque num parque no mapa pra ver o que dá pra fazer lá.',
+  'Está em casa? Dá pra treinar a mira antes de ir pro parque.',
+  'A Missão de Natal vem aí. Tem um portal escondido nos parques...'
+];
+var qual=0,digita=null;
+function falar(txt){
+  var alvo=$('fala'),n=0;clearInterval(digita);$('mineu').classList.add('fala');
+  digita=setInterval(function(){n+=2;alvo.textContent=txt.slice(0,n);if(n>=txt.length){clearInterval(digita);$('mineu').classList.remove('fala');}},28);
+}
+$('balao').addEventListener('click',function(){qual=(qual+1)%FALAS.length;falar(FALAS[qual]);});
+$('balao').addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();this.click();}});
+
+/* ---------- relevo: conserta o erro dos dados sobre o Guaiba ---------- */
+var AGUA=[ /* oeste, leste, sul, norte */
+  [-51.2850,-51.2260,-30.0280,-29.9650],
+  [-51.2900,-51.2460,-30.0520,-30.0279]
+];
+function limparRelevo(params,abortar){
+  var url=params.url.replace('relevo://','https://'),m=url.match(/\/(\d+)\/(\d+)\/(\d+)\.png/),z=+m[1],x=+m[2],y=+m[3],n=Math.pow(2,z);
+  var lng=function(px){return (x+px/256)/n*360-180};
+  var lat=function(py){return Math.atan(Math.sinh(Math.PI*(1-2*(y+py/256)/n)))*180/Math.PI};
+  return fetch(url,{signal:abortar&&abortar.signal}).then(function(r){if(!r.ok)throw new Error('relevo '+r.status);return r.blob()}).then(function(blob){
+    var toca=AGUA.some(function(a){return lng(0)<a[1]&&lng(256)>a[0]&&lat(256)<a[3]&&lat(0)>a[2]});
+    if(!toca||!window.createImageBitmap)return blob.arrayBuffer().then(function(d){return {data:d}});
+    return createImageBitmap(blob,{premultiplyAlpha:'none',colorSpaceConversion:'none'}).then(function(img){
+      var c=document.createElement('canvas');c.width=img.width;c.height=img.height;var g=c.getContext('2d',{willReadFrequently:true});g.drawImage(img,0,0);
+      var im=g.getImageData(0,0,c.width,c.height),p=im.data,passo=256/c.width;
+      for(var j=0;j<c.height;j++){var lt=lat((j+.5)*passo);
+        for(var i=0;i<c.width;i++){var ln=lng((i+.5)*passo),dentro=false;
+          for(var k=0;k<AGUA.length;k++){var a=AGUA[k];if(ln>a[0]&&ln<a[1]&&lt>a[2]&&lt<a[3]){dentro=true;break;}}
+          if(!dentro)continue;
+          var o=(j*c.width+i)*4,h=p[o]*256+p[o+1]+p[o+2]/256-32768,v=Math.min(6,Math.max(0,h))+32768;
+          p[o]=Math.floor(v/256);p[o+1]=Math.floor(v)%256;p[o+2]=Math.floor((v%1)*256);
+        }}
+      g.putImageData(im,0,0);
+      return new Promise(function(ok,falha){c.toBlob(function(b){if(!b)return falha(new Error('relevo'));b.arrayBuffer().then(function(d){ok({data:d})})},'image/png')});
+    });
+  });
+}
+
+/* ---------- mapa 3D (mesmo estilo do projeto dos eventos) ---------- */
+/* camera que mostra os 5 parques; calculo "plano" (nao depende do relevo, que se perdia). cobre = area tapada pela folha */
+function cameraGeral(cobre){
+  cobre=cobre||{baixo:0,direita:0};
+  var b=new maplibregl.LngLatBounds();PARQUES.forEach(function(p){b.extend([p.lng,p.lat])});
+  var cx=MAPA.getContainer().clientWidth-cobre.direita,cy=MAPA.getContainer().clientHeight-cobre.baixo;
+  var lado=Math.min(106,cx*.27),vert=Math.min(100,cy*.22);
+  var cam=MAPA.cameraForBounds(b,{padding:{top:vert+20,bottom:vert+cobre.baixo,left:lado,right:lado+cobre.direita}});
+  return cam?{center:cam.center,zoom:Math.min(14,cam.zoom),pitch:48,bearing:0}:{center:[-51.2005,-30.034],zoom:12,pitch:48,bearing:0};
+}
+function areaCoberta(){
+  var f=$('folha');if(!f.classList.contains('on'))return null;
+  var m=document.querySelector('.mapaBox').getBoundingClientRect(),r=f.getBoundingClientRect();
+  return window.innerWidth<760?{baixo:Math.max(0,m.bottom-r.top),direita:0}:{baixo:0,direita:Math.max(0,m.right-r.left)};
+}
+function enquadrar(voando){
+  if(!MAPA)return;MAPA.resize();var alvo=cameraGeral(areaCoberta());
+  if(voando)MAPA.flyTo(Object.assign(alvo,{duration:2000,essential:true}));else MAPA.jumpTo(alvo);
+}
+function criarMapa(){
+  if(!window.maplibregl)return semMapa();
+  try{
+    maplibregl.addProtocol('relevo',limparRelevo);
+    MAPA=new maplibregl.Map({container:'mapa',center:[-51.2,-30.034],zoom:12.4,pitch:48,maxPitch:75,attributionControl:{compact:true},
+      style:{version:8,glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',sources:{
+        omt:{type:'vector',url:'https://tiles.openfreemap.org/planet'},
+        dem:{type:'raster-dem',tiles:['relevo://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],encoding:'terrarium',tileSize:256,maxzoom:14,attribution:'Mapzen/AWS | OpenFreeMap OSM'}},
+        layers:[
+          {id:'l-bg',type:'background',paint:{'background-color':'#f3e2b8'}},
+          {id:'l-cover',type:'fill',source:'omt','source-layer':'landcover',paint:{'fill-color':['match',['get','class'],'wood','#8fbf5e','grass','#cfe39a','farmland','#ecdca0','wetland','#a9d6a0','sand','#f6e3a8','#d8e6a8'],'fill-opacity':.95}},
+          {id:'l-use',type:'fill',source:'omt','source-layer':'landuse',paint:{'fill-color':['match',['get','class'],'residential','#f1d9a4','industrial','#e5c48e','cemetery','#bfdc95','playground','#c8e48e','#ecd6a0'],'fill-opacity':.85}},
+          {id:'l-park',type:'fill',source:'omt','source-layer':'park',paint:{'fill-color':'#a7d36d','fill-opacity':.9}},
+          {id:'l-water',type:'fill',source:'omt','source-layer':'water',paint:{'fill-color':'#62bdd8'}},
+          {id:'l-waterway',type:'line',source:'omt','source-layer':'waterway',paint:{'line-color':'#62bdd8','line-width':['interpolate',['linear'],['zoom'],9,1,14,4]}},
+          {id:'hill',type:'hillshade',source:'dem',paint:{'hillshade-exaggeration':.8,'hillshade-shadow-color':'#7a4516','hillshade-highlight-color':'#fff3c8','hillshade-accent-color':'#9a6a2a'}},
+          {id:'l-road-big',type:'line',source:'omt','source-layer':'transportation',filter:['in',['get','class'],['literal',['motorway','trunk','primary']]],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#f2a03a','line-width':['interpolate',['linear'],['zoom'],8,1.2,14,6]}},
+          {id:'l-road-mid',type:'line',source:'omt','source-layer':'transportation',minzoom:10,filter:['in',['get','class'],['literal',['secondary','tertiary']]],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#fff0c8','line-width':['interpolate',['linear'],['zoom'],10,.8,14,4]}},
+          {id:'l-road-small',type:'line',source:'omt','source-layer':'transportation',minzoom:12,filter:['in',['get','class'],['literal',['minor','service']]],layout:{'line-cap':'round'},paint:{'line-color':'#fff8e0','line-width':['interpolate',['linear'],['zoom'],12,.5,16,3]}},
+          {id:'l-trail',type:'line',source:'omt','source-layer':'transportation',minzoom:13,filter:['in',['get','class'],['literal',['path','track']]],layout:{'line-cap':'round'},paint:{'line-color':'#b5551d','line-width':['interpolate',['linear'],['zoom'],13,1,16,2.6],'line-dasharray':[1.5,1.5]}},
+          {id:'l-build',type:'fill-extrusion',source:'omt','source-layer':'building',minzoom:14,paint:{'fill-extrusion-color':'#e6bf86','fill-extrusion-height':['coalesce',['get','render_height'],6],'fill-extrusion-base':0,'fill-extrusion-opacity':.9}},
+          {id:'l-place',type:'symbol',source:'omt','source-layer':'place',filter:['in',['get','class'],['literal',['city','town','suburb','neighbourhood']]],minzoom:8,layout:{'text-field':['coalesce',['get','name:latin'],['get','name']],'text-font':['Noto Sans Bold'],'text-size':9,'text-transform':'uppercase','text-letter-spacing':.08,'text-max-width':8},paint:{'text-color':'#6b3d14','text-halo-color':'#fff3d0','text-halo-width':2}}
+        ],
+        terrain:{source:'dem',exaggeration:1.7}}});
+  }catch(e){return semMapa();}
+  MAPA.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'bottom-right');
+  MAPA.on('dragstart',pararTour);
+  MAPA.once('load',function(){enquadrar()});
+  PARQUES.forEach(function(p){
+    var el=document.createElement('div');el.className='lado-'+p.lado;
+    el.innerHTML='<button class="pq" aria-label="Parque '+p.nome+'"><i>🌳</i></button><span class="pqNome">'+p.nome+'</span>';
+    el.addEventListener('click',function(ev){ev.stopPropagation();abrirParque(p);});
+    new maplibregl.Marker({element:el,anchor:'center'}).setLngLat([p.lng,p.lat]).addTo(MAPA);
+  });
+}
+/* sem 3D no aparelho: o menu continua funcionando pelos botoes */
+function semMapa(){MAPA=null;document.querySelector('.mapaBox').innerHTML='<p class="nota" style="padding:20px;text-align:center">Não consegui abrir o mapa 3D neste aparelho. Toque em "Jogar agora" para escolher o parque.</p>';}
+
+function voarPara(p,lento){
+  if(!MAPA)return;
+  var celular=window.innerWidth<760;
+  MAPA.flyTo({center:[p.lng,p.lat],zoom:15,pitch:64,bearing:(MAPA.getBearing()+130)%360-180,duration:lento?3500:2200,padding:{top:0,left:0,right:celular?0:380,bottom:celular?Math.min(360,MAPA.getContainer().clientHeight*.55):0},essential:true});
+}
+function pararTour(){tourOn=false;clearTimeout(tourT);var b=$('bTour');if(b){b.classList.remove('on');b.textContent='Tour 3D';}}
+function tour(){
+  if(tourOn){pararTour();return;}
+  fecharFolha();tourOn=true;$('bTour').classList.add('on');$('bTour').textContent='Parar tour';
+  var i=0;(function passo(){if(!tourOn)return;var p=PARQUES[i++%PARQUES.length];voarPara(p,true);falar('Este é o '+p.nome+'.');tourT=setTimeout(passo,5200);})();
+}
+
+/* ---------- onde estou (fica so no aparelho) ---------- */
+function km(p){if(!minhaPos)return null;var r=Math.PI/180,dl=(p.lat-minhaPos[1])*r,dn=(p.lng-minhaPos[0])*r,x=Math.pow(Math.sin(dl/2),2)+Math.cos(minhaPos[1]*r)*Math.cos(p.lat*r)*Math.pow(Math.sin(dn/2),2);return 12742*Math.asin(Math.sqrt(x));}
+function textoKm(d){return d<1?Math.round(d*1000)+' m de você':d.toFixed(1).replace('.',',')+' km de você';}
+function ondeEstou(){
+  var b=$('bEu');pararTour();
+  if(!navigator.geolocation){falar('Não consigo saber onde você está neste aparelho.');return;}
+  if(vigia!==null){if(minhaPos&&MAPA)MAPA.flyTo({center:minhaPos,zoom:14,duration:1600,essential:true});return;}
+  b.textContent='Procurando...';var primeira=true;
+  vigia=navigator.geolocation.watchPosition(function(g){
+    minhaPos=[g.coords.longitude,g.coords.latitude];b.textContent='Onde estou';
+    if(MAPA){if(!eu){var el=document.createElement('div');el.className='eu';el.innerHTML='<i></i>';eu=new maplibregl.Marker({element:el}).setLngLat(minhaPos).addTo(MAPA);}else eu.setLngLat(minhaPos);}
+    if(primeira){primeira=false;
+      var perto=PARQUES.slice().sort(function(a,c){return km(a)-km(c)})[0],d=km(perto);
+      if(d<80){if(MAPA)MAPA.flyTo({center:minhaPos,zoom:14,pitch:60,duration:2000,essential:true});falar('O parque mais perto é o '+perto.nome+', a '+textoKm(d).replace(' de você','')+'.');}
+      else falar('Você está longe de Porto Alegre. Os parques ficam aqui, mas dá pra treinar de onde estiver.');}
+  },function(err){
+    navigator.geolocation.clearWatch(vigia);vigia=null;b.textContent='Onde estou';
+    falar(err&&err.code===1?'Pra eu te achar, permita a localização no navegador.':'Não consegui pegar a sua localização agora.');
+  },{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
+}
+
+/* ---------- folhas e janelas ---------- */
+function avisoComputador(){return TOQUE?'':'<div class="aviso">O jogo roda no celular. Abra esta página no seu telefone para jogar.</div>';}
+function abrirFolha(titulo,corpo){
+  var f=$('folha');
+  f.innerHTML='<div class="cab"><h3>'+titulo+'</h3><button class="x" data-fechar>Fechar</button></div>'+corpo;
+  f.classList.add('on');f.scrollTop=0;document.body.classList.add('foco');
+  if(MAPA)MAPA.resize();
+}
+function fecharFolha(){
+  if(!$('folha').classList.contains('on'))return;
+  $('folha').classList.remove('on');document.body.classList.remove('foco');
+  if(MAPA){MAPA.setPadding({top:0,bottom:0,left:0,right:0});MAPA.resize();}
+}
+function abrirParque(p){
+  pararTour();irPara('vMapa');
+  var d=km(p);
+  abrirFolha('Parque '+p.nome,
+    (d!==null&&d<80?'<p class="nota" style="margin:-4px 0 0">'+textoKm(d)+'</p>':'')+avisoComputador()+
+    '<a class="btn verde" href="../jogo-'+p.id+'.html">Jogar grátis aqui<small>Combate: monstros, baú e moedas</small></a>'+
+    '<button class="btn natal" data-natal>Missão de Natal · R$ 9,90<small>Em breve</small></button>'+
+    '<a class="btn linha" href="../mapa3d-livre.html">Estou em casa: treinar<small>Treino de mira, de qualquer lugar</small></a>');
+  voarPara(p);falar('Parque '+p.nome+'! Se você já estiver lá, é só tocar em "Jogar grátis aqui".');
+}
+function escolherParque(){
+  pararTour();irPara('vMapa');
+  var lista=PARQUES.slice();if(minhaPos)lista.sort(function(a,b){return km(a)-km(b)});
+  abrirFolha('Onde você vai jogar?',avisoComputador()+
+    '<div class="grade">'+lista.map(function(p){var d=km(p);return '<a class="btn verde" href="../jogo-'+p.id+'.html">'+p.nome+(d!==null&&d<80?'<small>'+textoKm(d)+'</small>':'')+'</a>';}).join('')+'</div>'+
+    '<a class="btn linha" href="../mapa3d-livre.html">Estou em casa: treinar</a>');
+  enquadrar(true);falar('O jogo grátis acontece dentro do parque. Qual você escolhe?');
+}
+function abrirModal(html){$('modal').innerHTML=html;$('fundo').classList.add('on');var b=$('modal').querySelector('button');if(b)b.focus();}
+function fecharModal(){$('fundo').classList.remove('on');}
+function missaoNatal(){
+  abrirModal('<h3>Missão de Natal</h3>'+
+    '<p class="nota">Um portal escondido no parque leva a um mundo de Natal. A missão ainda está sendo preparada.</p>'+
+    '<div class="aviso">R$ 9,90 por pessoa, via Pix. 12 meses para completar, em qualquer um dos parques.</div>'+
+    '<p class="nota">A compra ainda não está aberta.</p>'+
+    '<button class="btn verde" data-jogar>Enquanto isso, jogar grátis</button>'+
+    '<button class="btn linha" data-fechar-modal>Fechar</button>');
+}
+function irPara(id){
+  Array.prototype.forEach.call(document.querySelectorAll('.tela'),function(t){t.classList.toggle('on',t.id===id)});
+  Array.prototype.forEach.call(document.querySelectorAll('.aba'),function(a){a.classList.toggle('on',a.getAttribute('data-tela')===id)});
+  if(id==='vMapa'&&MAPA)MAPA.resize();
+}
+
+$('opGratis').addEventListener('click',escolherParque);
+$('opNatal').addEventListener('click',missaoNatal);
+$('comoJogar').addEventListener('click',escolherParque);
+$('bGeral').addEventListener('click',function(){pararTour();fecharFolha();enquadrar(true);});
+$('bTour').addEventListener('click',tour);
+$('bEu').addEventListener('click',ondeEstou);
+document.addEventListener('click',function(ev){
+  var t=ev.target;if(!t.closest)return;
+  var tela=t.closest('[data-tela]');
+  if(tela){fecharFolha();pararTour();irPara(tela.getAttribute('data-tela'));return;}
+  if(t.closest('[data-fechar]')){fecharFolha();enquadrar(true);}
+  else if(t.closest('[data-natal]'))missaoNatal();
+  else if(t.closest('[data-jogar]')){fecharModal();escolherParque();}
+  else if(t.closest('[data-fechar-modal]')||t===$('fundo'))fecharModal();
+});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){if($('fundo').classList.contains('on'))fecharModal();else fecharFolha();}});
+window.addEventListener('resize',function(){if(MAPA)MAPA.resize()});
+
+falar(FALAS[0]);
+criarMapa();
+})();
+</script>
+</body>
+</html>
