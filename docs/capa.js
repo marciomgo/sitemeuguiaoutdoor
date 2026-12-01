@@ -18,12 +18,11 @@
       '<div class="c-palco"><div class="c-fundo"></div><div class="c-brilho"></div></div>' +
       '<canvas class="c-particulas" aria-hidden="true"></canvas>' +
       '<div class="c-sombra"></div>' +
-      '<header class="c-topo"><div class="c-logo"><img class="c-frente" src="logo-multiverso-mgo.png" alt="Multiverso MGO"></div>' +
+      '<header class="c-topo"><div class="c-logo" data-ir="inicio"><img class="c-frente" src="logo-multiverso-mgo.png" alt="Multiverso MGO"></div>' +
         '<p class="c-frase">Um portal se abriu no parque</p></header>' +
       '<nav class="c-botoes">' +
         '<button type="button" class="c-jogar" data-c="jogar"><b>Jogar grátis</b><small>Escolha o parque · sem cadastro</small></button>' +
         (document.body.classList.contains('so-gratis') ? '' : '<div class="c-linha"><button type="button" class="c-menor" data-c="conta">Entrar</button></div>') +
-        '<button type="button" class="c-elo" data-c="como">Como funciona</button>' +
       '</nav>';
     document.body.insertBefore(capa, document.body.firstChild);
     palco = capa.querySelector('.c-palco'); cv = capa.querySelector('.c-particulas'); g = cv.getContext('2d');
@@ -58,7 +57,7 @@
     palco.style.top = cena.topo + 'px';
     cena.h = h; cena.w = w;
     palco.style.height = h + 'px'; palco.style.width = w + 'px';
-    capa.classList.toggle('c-largo', largo);
+    capa.classList.toggle('c-largo', largo); document.body.classList.toggle('largo', largo);
   }
   function medir() {
     var d = Math.min(2, window.devicePixelRatio || 1); L = capa.clientWidth; A = capa.clientHeight;
@@ -70,7 +69,6 @@
     return { dx: Math.cos(ang) * d, dy: novo ? -Math.abs(Math.sin(ang) * d) : Math.sin(ang) * d, r: .6 + Math.random() * 1.3, vy: 6 + Math.random() * 14, f: Math.random() * 6 };
   }
   function quadro(t) {
-    if (!emHome) { rodando = false; return; }
     var dt = Math.min(.05, (t - antes) / 1000 || .016); antes = t;
     if (!parado) {
       var sx = alvoX + Math.sin(t / 3800) * .18, sy = alvoY + Math.cos(t / 5200) * .1; // balanco suave mesmo sem toque
@@ -95,6 +93,7 @@
   function irHome() {
     limparTelas();
     emHome = true; document.body.classList.add('home'); capa.classList.remove('c-fundo');
+    Array.prototype.forEach.call(document.querySelectorAll('.aba'), function (a) { a.classList.toggle('on', a.getAttribute('data-ir') === 'inicio'); });
     enquadrar(); medir(); animar();
   }
   function irMenu() {
@@ -114,6 +113,13 @@
   }
 
   criar();
+  // tocar numa aba (Mapa / Como funciona) estando na home: sai da home (a tela da aba quem abre e o proprio menu)
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest && ev.target.closest('.aba[data-tela]');
+    if (!b || !emHome) return;
+    try { if (!(history.state && history.state.mgo)) history.pushState({ mgo: 1 }, ''); } catch (e) {}
+    irMenu();
+  }, true);
   window.addEventListener('popstate', function (e) { if (!(e.state && e.state.mgo)) irHome(); });
   document.addEventListener('click', function (ev) {
     if (!ev.target.closest || !ev.target.closest('[data-ir="inicio"]')) return;
@@ -122,5 +128,7 @@
 
   // voltando do login/pagamento (ou ?semcapa) vai direto para o menu; voltando do jogo tambem
   if (q.has('code') || q.has('compra') || q.has('error') || q.has('semcapa') || (history.state && history.state.mgo)) irMenu();
-  else { emHome = true; animar(); }
+  else { emHome = true; document.body.classList.add('home'); }
+  Array.prototype.forEach.call(document.querySelectorAll('.aba'), function (a) { if (emHome) a.classList.toggle('on', a.getAttribute('data-ir') === 'inicio'); });
+  animar();
 })();

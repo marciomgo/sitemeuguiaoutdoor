@@ -13,16 +13,21 @@
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
 body{background:#2a1a0c;color:var(--ink);font-family:var(--px)}
-#app{position:relative;z-index:1;height:100vh;height:100dvh;display:flex;flex-direction:column;max-width:1200px;margin:0 auto}
+#app{position:relative;z-index:1;padding-top:calc(8px + env(safe-area-inset-top,0px) + min(11vh,92px) + 54px);height:100vh;height:100dvh;display:flex;flex-direction:column;max-width:1200px;margin:0 auto}
 button,a{font-family:var(--px)}
 button:focus-visible,a:focus-visible{outline:3px solid #2f7bff;outline-offset:2px}
 
-.topo{display:flex;align-items:center;gap:6px;padding:10px 10px 8px;background:linear-gradient(#6b3f1c,#4a2c14);border-radius:0 0 18px 18px;box-shadow:0 4px 0 #2f1b0c}
+/* menu SOBRE a cena: so as abas, sem faixa marrom e sem logo (o logo e o da propria cena) */
+.topo{position:absolute;z-index:2;left:0;right:0;top:calc(8px + env(safe-area-inset-top,0px) + min(11vh,92px) + 6px);display:flex;justify-content:center;gap:7px;padding:0 8px;background:none;box-shadow:none}
+.logo{display:none !important}
+body.largo #app{padding-top:calc(clamp(20px,5vh,48px) + min(15vh,132px) + 10px)}
+body.largo .topo{left:auto;right:clamp(24px,4vw,64px);top:calc(clamp(20px,5vh,48px) + min(15vh,132px)/2 - 21px);padding:0}
+@media(max-height:700px){#app{padding-top:calc(8px + 56px + 52px)}.topo{top:calc(8px + 56px + 6px)}body.largo #app{padding-top:calc(clamp(20px,5vh,48px) + min(15vh,104px) + 8px)}body.largo .topo{top:calc(clamp(20px,5vh,48px) + min(15vh,104px)/2 - 21px)}}
 .logo{margin-right:auto;flex:none;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:4px 8px;cursor:pointer;box-shadow:0 3px 0 #2f1b0c;line-height:0}
 .logo img{display:block;height:44px;width:auto}
-.aba{font-weight:600;font-size:10px;color:#f3dcae;background:rgba(255,255,255,.08);border:0;border-radius:999px;padding:8px 8px;cursor:pointer;white-space:nowrap}
+.aba{font-weight:700;font-size:11px;color:#fff4cf;background:rgba(60,34,10,.82);border:2px solid #c98f3f;border-radius:999px;padding:7px 12px;cursor:pointer;white-space:nowrap;box-shadow:0 3px 0 rgba(30,14,2,.6)}
 @media(max-width:359px){.logo img{height:34px}.logo{padding:3px 5px}}
-.aba.on{background:linear-gradient(#ffa24a,#f58220);color:var(--ink);box-shadow:0 3px 0 #b4540c}
+.aba.on{background:linear-gradient(#ffe98a,#ffb62e 55%,#f08a14);border-color:#fff3c4;color:#5a2a05;box-shadow:0 3px 0 #8c4a08}
 
 .tela{display:none;flex:1;min-height:0}
 .tela.on{display:block}
@@ -30,9 +35,9 @@ button:focus-visible,a:focus-visible{outline:3px solid #2f7bff;outline-offset:2p
 .rolagem{height:100%;overflow:auto;padding:16px 14px 30px}
 .rolagem>div{max-width:560px;margin:0 auto;background:rgba(255,248,232,.96);border:4px solid var(--gold);border-radius:22px;padding:16px 16px 20px;box-shadow:0 5px 0 rgba(122,74,23,.8),0 12px 28px rgba(20,8,0,.45)}
 /* HOME: so a capa aparece (o menu fica escondido e a capa recebe os toques) */
-body.home .topo{display:none}
 body.home .tela,body.home .tela *{visibility:hidden !important;pointer-events:none !important}
 body.home #app,body.home .folha{pointer-events:none}
+body.home .topo,body.home .topo *{pointer-events:auto}
 h2{font-family:var(--tt);font-weight:400;font-size:22px;color:var(--or2);margin-bottom:6px;letter-spacing:.3px}
 
 .guia{display:flex;gap:10px;align-items:center}

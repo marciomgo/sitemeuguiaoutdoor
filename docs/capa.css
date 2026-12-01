@@ -51,10 +51,8 @@
 .c-largo .c-frase{display:none}
 .c-palco{-webkit-mask-image:linear-gradient(#000 90%,transparent);mask-image:linear-gradient(#000 90%,transparent)}
 
-/* a cena e a BASE do site: na home aparece inteira; no menu (mapa / como funciona) escurece e vira fundo */
-#capa .c-borrado,#capa .c-palco,#capa .c-brilho{transition:filter .5s ease}
+/* a cena e a BASE do site: o fundo e o logo ficam em todas as telas; na home aparecem tambem a frase e o botao */
 #capa.c-fundo{pointer-events:none}
-#capa.c-fundo .c-palco{filter:brightness(.5) saturate(.85) blur(2.5px)}
-#capa.c-fundo .c-borrado{filter:blur(26px) brightness(.4)}
-#capa.c-fundo .c-topo,#capa.c-fundo .c-botoes{opacity:0;visibility:hidden;transition:opacity .3s ease,visibility 0s .3s}
-#capa.c-fundo .c-particulas,#capa.c-fundo .c-brilho,#capa.c-fundo .c-sombra{display:none}
+#capa .c-logo{cursor:pointer;pointer-events:auto}
+#capa.c-fundo .c-botoes,#capa.c-fundo .c-frase,#capa.c-fundo .c-sombra{display:none}
+.c-frase{display:none}
