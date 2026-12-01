@@ -1,0 +1,93 @@
+// CAPA DE FANTASIA: primeira tela do menu. Cena ilustrada (parque REAL; fantasia so dentro do portal de pedra; Mineu e Donzito de frente) + neve e brilho no portal.
+// Os botoes so acionam o que o menu ja faz; depois de escolher, a capa sai de cena.
+(function () {
+  'use strict';
+  var q = new URLSearchParams(location.search);
+  if (q.has('code') || q.has('compra') || q.has('error') || q.has('semcapa')) return; // voltando do login/pagamento: vai direto pra conta
+
+  var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'capa.css'; document.head.appendChild(css);
+  var capa = document.createElement('section');
+  capa.id = 'capa'; capa.setAttribute('aria-label', 'Multiverso MGO');
+  capa.innerHTML =
+    '<div class="c-borrado"></div>' +
+    '<div class="c-palco"><div class="c-fundo"></div><div class="c-brilho"></div></div>' +
+    '<canvas class="c-particulas" aria-hidden="true"></canvas>' +
+    '<div class="c-sombra"></div>' +
+    '<header class="c-topo"><div class="c-placa"><img src="logo-multiverso-mgo.png" alt="Multiverso MGO"></div>' +
+      '<p class="c-frase">Um portal se abriu no parque</p></header>' +
+    '<nav class="c-botoes">' +
+      '<button type="button" class="c-jogar" data-c="jogar"><b>Jogar grátis</b><small>Missão de Natal · Fase 1</small></button>' +
+      '<div class="c-linha"><button type="button" class="c-menor" data-c="mapa">Ver os parques</button><button type="button" class="c-menor" data-c="conta">Entrar</button></div>' +
+      '<button type="button" class="c-elo" data-c="como">Como funciona</button>' +
+    '</nav>';
+  document.body.appendChild(capa);
+
+  var fecharTimer = null, vivo = true;
+  function sair(depois) {
+    if (!vivo) return; vivo = false; capa.classList.add('c-saindo');
+    fecharTimer = setTimeout(function () { capa.remove(); if (depois) depois(); window.dispatchEvent(new Event('resize')); }, 420);
+  }
+  capa.addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-c]'); if (!b) return;
+    var oque = b.getAttribute('data-c');
+    sair(function () {
+      if (oque === 'jogar') { var g = document.getElementById('opGratis'); if (g) g.click(); }
+      else if (oque === 'conta') document.querySelector('.aba[data-tela="vConta"]').click();
+      else if (oque === 'como') document.querySelector('.aba[data-tela="vComo"]').click();
+    });
+  });
+  // quem ja tem conta aberta ve "Minha conta"
+  try { if (localStorage.getItem('mgo-conta')) capa.querySelector('[data-c="conta"]').textContent = 'Minha conta'; } catch (e) {}
+
+  /* enquadra a cena: Mineu e Donzito (que vao ate ~91% da altura) nunca ficam atras dos botoes */
+  var palco = capa.querySelector('.c-palco'), PORTAL = { y: 0.40, raio: 0.28 }, cena = { h: 0, w: 0 };
+  function enquadrar() {
+    var vw = capa.clientWidth, vh = capa.clientHeight, largo = vw / vh > 0.75;
+    var h = largo ? vh : Math.min(Math.max(vw * 1.7708, vh), (vh - 168) / 0.91);
+    cena.h = h; cena.w = h * 0.5647;
+    palco.style.height = h + 'px'; palco.style.width = cena.w + 'px';
+    capa.classList.toggle('c-estreito', cena.w < vw - 2);
+  }
+  enquadrar(); window.addEventListener('resize', function () { if (vivo) enquadrar(); });
+  var parado = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* neve: so DENTRO do portal (fora dele e a realidade) */
+  var cv = capa.querySelector('.c-particulas'), g = cv.getContext('2d'), L = 0, A = 0, neve = [];
+  function medir() {
+    var d = Math.min(2, window.devicePixelRatio || 1); L = capa.clientWidth; A = capa.clientHeight;
+    cv.width = L * d; cv.height = A * d; g.setTransform(d, 0, 0, d, 0, 0);
+  }
+  function floco(novo) {
+    var raio = cena.w * PORTAL.raio, ang = Math.random() * 6.283, d = Math.sqrt(Math.random()) * raio;
+    return { dx: Math.cos(ang) * d, dy: novo ? -Math.abs(Math.sin(ang) * d) : Math.sin(ang) * d, r: .6 + Math.random() * 1.3, vy: 6 + Math.random() * 14, f: Math.random() * 6 };
+  }
+  medir(); for (var i = 0; i < 70; i++) neve.push(floco(false));
+  window.addEventListener('resize', function () { if (vivo) medir(); });
+
+  /* o fundo e a turma acompanham o dedo/mouse em sentidos opostos (sensacao de profundidade) */
+  var alvoX = 0, alvoY = 0, px = 0, py = 0;
+  capa.addEventListener('pointermove', function (e) { alvoX = e.clientX / L - .5; alvoY = e.clientY / A - .5; });
+
+  var antes = 0;
+  function quadro(t) {
+    if (!vivo) return;
+    var dt = Math.min(.05, (t - antes) / 1000 || .016); antes = t;
+    if (!parado) {
+      var sx = alvoX + Math.sin(t / 3800) * .18, sy = alvoY + Math.cos(t / 5200) * .1; // balanco suave mesmo sem toque
+      px += (sx - px) * .05; py += (sy - py) * .05;
+      capa.style.setProperty('--px', px.toFixed(4)); capa.style.setProperty('--py', py.toFixed(4));
+    }
+    g.clearRect(0, 0, L, A);
+    var cx = L / 2 + px * -14, cy = cena.h * PORTAL.y + py * -10, raio = cena.w * PORTAL.raio;
+    g.fillStyle = '#fff';
+    neve.forEach(function (n, i) {
+      n.dy += n.vy * dt; n.dx += Math.sin(t / 900 + n.f) * 5 * dt;
+      var dist = Math.hypot(n.dx, n.dy);
+      if (dist > raio && n.dy > 0) { neve[i] = floco(true); return; }
+      g.globalAlpha = Math.max(0, .9 - dist / raio * .55); g.beginPath(); g.arc(cx + n.dx, cy + n.dy, n.r, 0, 7); g.fill();
+    });
+    g.globalAlpha = 1;
+    if (!parado) requestAnimationFrame(quadro);
+  }
+  requestAnimationFrame(quadro);
+})();
