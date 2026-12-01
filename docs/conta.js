@@ -136,7 +136,7 @@
       '<div class="caixa"><h4>Missão de Natal · Fase 1</h4><p>Grátis. Escolha um parque e jogue.</p><button class="btn verde" type="button" id="bJogar">Jogar a Fase 1</button></div>' +
       '<div class="caixa" id="boxFases"><h4>Próximas fases</h4><p>Conferindo...</p></div>' +
       '<button class="btn linha" type="button" id="bSair">Sair da conta</button>';
-    document.getElementById('bJogar').onclick = function () { document.querySelector('.aba[data-tela="vMapa"]').click(); document.getElementById('opGratis').click(); };
+    document.getElementById('bJogar').onclick = function () { document.querySelector('.aba[data-tela="vMapa"]').click(); };
     atualizarFases();
     document.getElementById('bSair').onclick = function () { gravar(CHAVE, null); if (aba) aba.textContent = 'ENTRAR'; telaEntrar('Você saiu da conta.', true); };
   }

@@ -26,7 +26,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #2f7bff;outline-offset:2p
 
 .tela{display:none;flex:1;min-height:0}
 .tela.on{display:block}
-#vMapa.on{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);gap:9px;padding:9px}
+#vMapa.on{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:9px;padding:9px}
 .rolagem{height:100%;overflow:auto;padding:16px 14px 30px}
 .rolagem>div{max-width:560px;margin:0 auto}
 h2{font-family:var(--tt);font-weight:400;font-size:22px;color:var(--or2);margin-bottom:6px;letter-spacing:.3px}
@@ -130,12 +130,9 @@ h2{font-family:var(--tt);font-weight:400;font-size:22px;color:var(--or2);margin-
 @media(max-height:640px) and (max-width:759px){.op .foto{height:66px}.guia img{width:50px;height:50px}.balao{min-height:50px}}
 @media(min-width:760px){
   .logo img{height:60px}.aba{font-size:13px;padding:9px 16px}
-  #vMapa.on{grid-template-columns:380px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:16px;padding:16px}
-  .guia{grid-column:1;grid-row:1}
+  #vMapa.on{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:14px;padding:16px}
+  .guia{max-width:760px}
   .guia img{width:78px;height:78px}.balao{font-size:15px;min-height:80px}
-  .escolhas{grid-column:1;grid-row:2;grid-template-columns:1fr;align-content:start;gap:14px;overflow:auto;padding-bottom:6px}
-  .op .foto{height:150px}.op b{font-size:21px}.op small{font-size:13px}
-  .mapaBox{grid-column:2;grid-row:1/3}
   .folha{right:20px;top:70px;width:380px;max-height:calc(100dvh - 90px)}
 }
 @media(prefers-reduced-motion:reduce){.guia img.fala,.eu i{animation:none}}
@@ -167,16 +164,6 @@ body.so-gratis .op.gratis .foto{height:92px}
       <img id="mineu" src="mineu-comemora.png" alt="Mineu, o seu guia">
       <div class="balao" id="balao" role="button" tabindex="0"><span id="fala"></span></div>
     </div>
-    <div class="escolhas">
-      <button class="op gratis" id="opGratis">
-        <span class="selo">GRÁTIS</span><span class="foto"><img class="mi" src="mineu-estilingue-1.png" alt="Mineu"><img class="dz" src="donzito-sentado.png" alt="Donzito, o cachorro"></span>
-        <span class="txt"><b>Jogar agora</b><small>Aventura no parque, grátis e sem cadastro</small></span>
-      </button>
-      <button class="op natal" id="opNatal">
-        <span class="selo">EM BREVE</span><span class="foto"></span>
-        <span class="txt"><b>Próximas fases</b><small>R$ 9,90 · 12 meses para completar</small></span>
-      </button>
-    </div>
     <div class="mapaBox">
       <div id="mapa"></div>
       <div class="ctl"><button id="bGeral">Visão geral</button><button id="bTour">Tour 3D</button><button id="bEu">Onde estou</button></div>
@@ -191,9 +178,9 @@ body.so-gratis .op.gratis .foto{height:92px}
       <div class="passo"><b>3</b><div><h4>No parque, toque em Jogar</h4><p>Ative o GPS e a bússola. <b>A largada pode ser em qualquer lugar do parque</b>: a aventura é montada a partir de onde você estiver.</p></div></div>
       <div class="passo"><b>4</b><div><h4>Atravesse o portal</h4><p>Siga a linha, resolva os enigmas dos duendes e abra o baú. É grátis e não pede cadastro. O seu progresso não fica salvo.</p></div></div>
       <div class="passo"><b>5</b><div><h4>Conte o que achou</h4><p>No fim aparecem umas perguntas rápidas. As respostas vão decidir o que fazemos em seguida.</p></div></div>
-      <div class="caixa"><h4>Onde começar</h4><p>Num caminho ou gramado aberto, dentro do parque. Evite começar em quadras, perto da água, em mata fechada ou ao lado de ruas.</p></div>
+      <div class="caixa"><h4>Onde começar</h4><p>Procure um local seguro para começar a sua jornada e abrir o portal. A largada pode ser em qualquer lugar do parque.</p></div>
       <div class="caixa"><h4>Segurança em primeiro lugar</h4><p>Criança sempre acompanhada de um adulto. Olhe por onde anda e não atravesse ruas olhando para a tela. Se um ponto parecer perigoso, não vá.</p></div>
-      <button class="btn verde" id="comoJogar">Começar de graça</button>
+      <button class="btn verde" id="comoJogar">Escolher o parque</button>
     </div></div>
   </section>
 
@@ -225,9 +212,9 @@ var MAPA=null,eu=null,minhaPos=null,vigia=null,tourT=null,tourOn=false;
 
 /* ---------- Mineu, o guia ---------- */
 var FALAS=[
-  'Oi! Eu sou o Mineu, o seu guia. Toque em "Jogar agora" e escolha o parque.',
-  'Toque num parque no mapa pra ver o que dá pra fazer lá.',
-  'Escolha o parque, baixe e vá até lá. A aventura começa onde você estiver!',
+  'Oi! Eu sou o Mineu, o seu guia. Escolha o parque onde você quer viver a aventura!',
+  'Toque num parque no mapa, baixe e vá até lá. A aventura começa onde você estiver!',
+  'No parque, procure um local seguro para abrir o portal.',
   'Tem um portal escondido nos parques. Vamos atravessar?'
 ];
 var qual=0,digita=null;
@@ -422,9 +409,7 @@ function irPara(id){
   if(id==='vMapa'&&MAPA)MAPA.resize();
 }
 
-$('opGratis').addEventListener('click',escolherParque);
-$('opNatal').addEventListener('click',missaoNatal);
-$('comoJogar').addEventListener('click',escolherParque);
+$('comoJogar').addEventListener('click',function(){irPara('vMapa');falar(FALAS[0]);});
 $('bGeral').addEventListener('click',function(){pararTour();fecharFolha();enquadrar(true);});
 $('bTour').addEventListener('click',tour);
 $('bEu').addEventListener('click',ondeEstou);

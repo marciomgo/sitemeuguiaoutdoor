@@ -30,7 +30,7 @@
     var r = await api.verificar();
     if (r.ok) {
       travar(false); assim.style.display = 'none'; mostrarBarra(null); window.__semPacote = false;
-      msg.textContent = '✓ Parque pronto. É só jogar!';
+      msg.textContent = '✓ Parque pronto. Procure um local seguro para abrir o portal e toque em Ativar GPS.';
       bx.style.display = 'none'; bx.classList.remove('pacotePrincipal'); // o download se faz antes, na home
     } else {
       travar(true); assim.style.display = 'block'; mostrarBarra(null); bx.style.display = '';
