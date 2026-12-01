@@ -43,17 +43,13 @@
 .c-largo .c-botoes{bottom:clamp(14px,3vh,34px)}
 
 /* logo sem fundo, com brilho claro suave ao redor (o fundo se adapta ao logo) e giro 3D */
-.c-logo{position:relative;display:inline-block;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 5px rgba(255,255,255,.95)) drop-shadow(0 3px 6px rgba(40,22,6,.45))}
-.c-logo:before{content:'';position:absolute;left:-30%;right:-30%;top:-45%;bottom:-45%;background:radial-gradient(closest-side,rgba(255,250,236,.8),rgba(255,250,236,.45) 55%,rgba(255,250,236,0));pointer-events:none;z-index:-1}
+.c-logo{position:relative;display:inline-block;filter:drop-shadow(0 2px 3px rgba(40,22,6,.55))}
 .c-persp{perspective:640px}
 .c-giro{position:relative;transform-style:preserve-3d;animation:cGira 7s 1.6s ease-in-out infinite}
 .c-giro img{display:block;height:min(11vh,92px);width:auto}
 .c-giro .c-lado{position:absolute;left:0;top:0;filter:brightness(.55) saturate(.9)}
 @keyframes cGira{0%{transform:rotateY(0)}22%,100%{transform:rotateY(360deg)}}
-.c-frase{color:#5a3410;text-shadow:0 0 4px #fff,0 0 9px rgba(255,250,236,.95),0 1px 0 rgba(255,255,255,.8)}
-@media(prefers-reduced-motion:reduce){.c-giro{animation:none}}
 .c-largo .c-sombra{background:linear-gradient(0deg,rgba(40,22,6,.95),rgba(40,22,6,0) 24%)}
 .c-largo .c-giro img{height:min(15vh,132px)}
-.c-largo .c-frase{text-shadow:0 0 4px #fff,0 0 9px rgba(255,250,236,.95)}
 @media(max-height:700px){.c-giro img{height:56px}.c-largo .c-giro img{height:min(15vh,104px)}}
 .c-largo .c-frase{display:none}
