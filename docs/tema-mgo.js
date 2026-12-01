@@ -1,4 +1,4 @@
-// bloco temaMgo (parte JS): mostra o nome do parque escolhido na tela de antes de jogar
+// bloco temaMgo (parte JS): mostra o nome do parque (so o nome, sem caixa) logo acima do botao de ativar o GPS, na tela de antes de jogar
 (function () {
   'use strict';
   function nomeDoParque() {
@@ -6,12 +6,11 @@
     return '';
   }
   function montar() {
-    var ini = document.getElementById('inicio'), nome = nomeDoParque();
+    var ini = document.querySelector('#inicio .cxIni2'), nome = nomeDoParque();
     if (!ini || !nome || document.getElementById('nomeParqueIni')) return;
     var p = document.createElement('div');
     p.id = 'nomeParqueIni';
-    p.innerHTML = '<small>Seu parque</small><b></b>';
-    p.querySelector('b').textContent = nome;
+    p.textContent = nome;
     ini.insertBefore(p, ini.firstChild);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', montar); else montar();
