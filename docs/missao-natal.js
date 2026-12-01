@@ -506,6 +506,27 @@ function iniciarBloco() {
       const b = document.createElement('button'); b.type = 'button'; b.id = 'ntInicio'; b.textContent = 'Voltar ao início'; b.onclick = () => { location.href = 'menu-teste/'; }; cx.appendChild(b);
     } catch (e) { console.error('[natal] fim da fase', e); }
   }
+  // QUEDA (regra de 01/12): o Mineu caiu = a fase recomeca do inicio (ainda nao ha pontos de retorno)
+  function recomecarFase(destino) {
+    window.MGO_REINICIO = true; // recomecar nao conta como abandonar: nao deixa a pesquisa obrigatoria
+    try { localStorage.removeItem('mgo-pesquisa-pendente'); } catch (e) {}
+    if (destino) location.href = destino; else location.reload();
+  }
+  function aoCair() {
+    if (M.caiu) return; M.caiu = true; vidaMineu = 0; pintaVidaMineu(); som('erro');
+    el.pista.style.display = 'none'; el.caderno.style.display = 'none'; el.senha.style.display = 'none';
+    mostrarTela(cabecalho({ nome: 'Fase 1', img: 'caverna' }, '') + '<h2 class="nt-h">O Mineu caiu!</h2><p class="nt-p">A fase recomeça do início. Desta vez, cuidem da vida na <b>tenda de cura</b> e fujam das bolas de fogo.</p><div class="ms-bts"><button class="ms-bt ms-ok" type="button" id="ntRecomecar">Recomeçar a fase</button><button class="ms-bt" type="button" id="ntSairFase">Voltar ao início</button></div>', () => {
+      document.getElementById('ntRecomecar').onclick = () => recomecarFase();
+      document.getElementById('ntSairFase').onclick = () => recomecarFase('menu-teste/');
+    });
+  }
+  function vigiarQueda() {
+    if (window._ntQueda) return; window._ntQueda = true;
+    const mordidaDoJogo = window.mordida, danoDoJogo = window.levarDano;
+    const cairia = (v) => M.ativa && !celebrou && vidaMineu - v <= 0;
+    window.mordida = (agora) => { if (cairia(DANO_MORDIDA)) { ultimaMordida = agora; tocarSomMordida(); aoCair(); return; } mordidaDoJogo(agora); };
+    window.levarDano = (v) => { if (cairia(v)) { aoCair(); return; } danoDoJogo(v); };
+  }
   function avancar(i) {
     M.secundario = null; M.idx = i + 1; estiloPinos(); atualizarAlvo();
     if (M.idx >= M.n) msg('🎉 Todos os bilhetes! Derrote o Dragão Resmungão e vá ao baú 🧰 para digitar a senha.', 7000);
@@ -602,7 +623,7 @@ function iniciarBloco() {
     const portalPos = afastar(deslocar(POS.lat, POS.lng, 6, bearing + 50)), Mp = montarProps(d.pontos, portalPos);
     M = { ativa: true, pontos: d.pontos, n: ROTEIRO.length - 1, pinos, idx: 0, pecas: 0, intro: false, portal: portalPos, cofre, resolvido: false, props: Mp.grupos, arvoreAcesa: false, luzes: null };
     M.monstros = prepararMonstros(d.pontos); Mp.estacoes = []; M.cena = Mp.cena; M.bombas3d = criarBombas3D(Mp.cena); Mp.guia = criarGuia(Mp.cena);
-    estiloPinos(); atualizarConta(); fimDaFase();
+    estiloPinos(); atualizarConta(); fimDaFase(); vigiarQueda();
     try { municao.normal = MAMONAS_INICIAIS; pintaMunicao(); } catch (e) {}
     try { zoom = 20.6; } catch (e) {} // zoom de perto: um passo antes do maximo (21)
     quandoMapaPronto(() => setTimeout(() => criarEstacoes(Mp), 600));

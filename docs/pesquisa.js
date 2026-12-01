@@ -55,7 +55,7 @@
       setTimeout(abrir, 3500);
     }
   }, 500);
-  function saindoNoMeio() { if (iniciou && !terminou) { enviar('em-andamento', null, true); marcarPendente('em-andamento'); } }
+  function saindoNoMeio() { if (iniciou && !terminou) { enviar('em-andamento', null, true); if (!window.MGO_REINICIO) marcarPendente('em-andamento'); } } // MGO_REINICIO: recomecou a fase depois de cair
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') saindoNoMeio(); else esvaziar(); });
   window.addEventListener('pagehide', saindoNoMeio);
   document.addEventListener('mgo:saiu', function () { if (!terminou) { terminou = true; enviar('desistiu', null, true); marcarPendente('desistiu'); } });
