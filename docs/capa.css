@@ -48,11 +48,13 @@
 .c-largo .c-sombra{background:linear-gradient(0deg,rgba(40,22,6,.95),rgba(40,22,6,0) 24%)}
 .c-largo .c-logo img{height:min(15vh,132px)}
 @media(max-height:700px){.c-logo img{height:56px}.c-largo .c-logo img{height:min(15vh,104px)}}
-.c-largo .c-frase{display:none}
 .c-palco{-webkit-mask-image:linear-gradient(#000 90%,transparent);mask-image:linear-gradient(#000 90%,transparent)}
 
 /* a cena e a BASE do site: o fundo e o logo ficam em todas as telas; na home aparecem tambem a frase e o botao */
 #capa.c-fundo{pointer-events:none}
 #capa .c-logo{cursor:pointer;pointer-events:auto}
 #capa.c-fundo .c-botoes,#capa.c-fundo .c-frase,#capa.c-fundo .c-sombra{display:none}
-.c-frase{display:none}
+
+/* slogan sob o logo (so na home) */
+.c-frase{margin:2px auto 0;font-size:clamp(14px,4.1vw,19px)}
+.c-largo .c-frase{margin:6px 0 0;font-size:clamp(16px,1.6vw,22px)}

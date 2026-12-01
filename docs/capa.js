@@ -19,7 +19,7 @@
       '<canvas class="c-particulas" aria-hidden="true"></canvas>' +
       '<div class="c-sombra"></div>' +
       '<header class="c-topo"><div class="c-logo" data-ir="inicio"><img class="c-frente" src="logo-multiverso-mgo.png" alt="Multiverso MGO"></div>' +
-        '<p class="c-frase">Um portal se abriu no parque</p></header>' +
+        '<p class="c-frase">Aventura em Família no Parque</p></header>' +
       '<nav class="c-botoes">' +
         '<button type="button" class="c-jogar" data-c="jogar"><b>Teste grátis</b><small>Sem cadastro</small></button>' +
         (document.body.classList.contains('so-gratis') ? '' : '<div class="c-linha"><button type="button" class="c-menor" data-c="conta">Entrar</button></div>') +
