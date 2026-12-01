@@ -103,6 +103,25 @@ h2{font-family:var(--tt);font-weight:400;font-size:22px;color:var(--or2);margin-
 .passo p,.caixa p{font-size:14px;color:var(--mut);line-height:1.4;font-weight:500}
 .caixa{background:var(--bg2);border:2px solid var(--line);border-radius:14px;padding:11px 13px;margin:12px 0}
 
+.trocas{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 6px}
+.troca{font-weight:700;font-size:14px;color:var(--ink);background:var(--bg2);border:2px solid var(--line);border-radius:12px;padding:10px;cursor:pointer}
+.troca.on{background:var(--or);border-color:var(--or2);color:#fff}
+.rotulo{display:block;font-size:13px;font-weight:600;color:var(--mut);margin:12px 0 4px}
+.campo{width:100%;font-family:var(--px);font-size:16px;color:var(--ink);background:#fffdf5;border:3px solid var(--line);border-radius:12px;padding:11px}
+.campo:focus{outline:3px solid #2f7bff;outline-offset:1px}
+.marca{display:flex;gap:9px;align-items:flex-start;font-size:13px;font-weight:500;line-height:1.35;margin-top:14px;cursor:pointer}
+.marca input{width:20px;height:20px;flex:none}
+.recado{font-size:13px;font-weight:600;line-height:1.35;margin-top:10px;min-height:1px}
+.recado.ruim{background:#fde5df;border:2px solid #d6452a;border-radius:12px;padding:8px 10px;color:#8c2411}
+.recado.bom{background:#e6f4d4;border:2px solid var(--verde);border-radius:12px;padding:8px 10px;color:#1d5226}
+.elo{display:block;margin:14px auto 0;font-family:var(--px);font-size:13px;font-weight:600;color:var(--or2);background:none;border:0;text-decoration:underline;cursor:pointer}
+#contaCaixa h3{font-family:var(--tt);font-weight:400;font-size:22px;color:var(--or2);margin-top:8px}
+#contaCaixa .caixa .btn{margin-top:10px}
+.btn.girando{position:relative;color:transparent}
+.btn.girando:after{content:'';position:absolute;left:50%;top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;border:3px solid rgba(255,255,255,.45);border-top-color:#fff;animation:gira .8s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
+.esperando{text-align:center;padding:30px 0}
+
 @media(max-width:759px){
   .folha{left:8px;right:8px;bottom:8px;max-height:66dvh}
   body.foco .guia,body.foco .escolhas{display:none}
@@ -168,8 +187,8 @@ h2{font-family:var(--tt);font-weight:400;font-size:22px;color:var(--or2);margin-
   <section class="tela" id="vConta">
     <div class="rolagem"><div>
       <h2>Minhas missões</h2>
-      <div class="caixa"><h4>Login em construção</h4><p>Aqui você vai entrar com e-mail e senha para ver as missões que comprou. Para o jogo grátis não precisa de conta.</p></div>
-      <button class="btn verde" data-tela="vMapa">Voltar ao mapa</button>
+      <div id="contaCaixa"><p class="nota">Para o jogo grátis não precisa de conta.</p></div>
+      <button class="btn linha" data-tela="vMapa">Voltar ao mapa</button>
     </div></div>
   </section>
 </div>
@@ -393,5 +412,6 @@ falar(FALAS[0]);
 criarMapa();
 })();
 </script>
+<script src="conta.js"></script>
 </body>
 </html>
