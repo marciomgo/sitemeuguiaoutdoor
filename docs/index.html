@@ -7,7 +7,7 @@
 <title>Multiverso MGO - Aventuras nos parques</title>
 <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Lilita+One&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Lilita+One&family=Bangers&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f1e3c6;--bg2:#ead8b2;--card:#fff8e8;--line:#b98a4e;--ink:#4a2c14;--or:#f58220;--or2:#b4540c;--gold:#e0a21a;--mut:#8a6a44;--verde:#2c7539;--natal:#a3262a;--px:'Fredoka','Trebuchet MS',sans-serif;--tt:'Lilita One','Fredoka',sans-serif}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -20,10 +20,10 @@ button:focus-visible,a:focus-visible{outline:3px solid #2f7bff;outline-offset:2p
 /* menu SOBRE a cena: so as abas, sem faixa marrom e sem logo (o logo e o da propria cena) */
 .topo{position:absolute;z-index:2;left:0;right:0;top:calc(8px + env(safe-area-inset-top,0px) + min(11vh,92px) + 6px);display:flex;justify-content:center;gap:7px;padding:0 8px;background:none;box-shadow:none}
 .logo{display:none !important}
-body.largo #app{padding-top:calc(clamp(20px,5vh,48px) + min(15vh,132px) + 10px)}
+body.largo #app{padding-top:calc(clamp(20px,5vh,48px) + min(8vh,64px) + 10px)}
 body.home:not(.largo) .topo{top:calc(8px + env(safe-area-inset-top,0px) + min(11vh,92px) + 32px)}
-body.largo .topo{left:auto;right:clamp(24px,4vw,64px);top:calc(clamp(20px,5vh,48px) + min(15vh,132px)/2 - 21px);padding:0}
-@media(max-height:700px){#app{padding-top:calc(8px + 56px + 52px)}.topo,body.home:not(.largo) .topo{top:calc(8px + 56px + 6px)}body.largo #app{padding-top:calc(clamp(20px,5vh,48px) + min(15vh,104px) + 8px)}body.largo .topo{top:calc(clamp(20px,5vh,48px) + min(15vh,104px)/2 - 21px)}}
+body.largo .topo{left:auto;right:clamp(24px,4vw,64px);top:calc(clamp(20px,5vh,48px) + min(8vh,64px)/2 - 21px);padding:0}
+@media(max-height:700px){#app{padding-top:calc(8px + 56px + 52px)}.topo,body.home:not(.largo) .topo{top:calc(8px + 56px + 6px)}body.largo #app{padding-top:calc(clamp(20px,5vh,48px) + min(8vh,52px) + 8px)}body.largo .topo{top:calc(clamp(20px,5vh,48px) + min(8vh,52px)/2 - 21px)}}
 .logo{margin-right:auto;flex:none;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:4px 8px;cursor:pointer;box-shadow:0 3px 0 #2f1b0c;line-height:0}
 .logo img{display:block;height:44px;width:auto}
 .aba{font-weight:700;font-size:11px;color:#fff4cf;background:rgba(60,34,10,.82);border:2px solid #c98f3f;border-radius:999px;padding:7px 12px;cursor:pointer;white-space:nowrap;box-shadow:0 3px 0 rgba(30,14,2,.6)}
