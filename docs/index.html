@@ -186,7 +186,6 @@ body.so-gratis .op.gratis .foto{height:92px}
       <div class="passo"><b>2</b><div><h4>No parque, toque em Jogar</h4><p>Ative o GPS e a bússola. A largada pode ser em qualquer lugar do parque.</p></div></div>
       <div class="passo"><b>3</b><div><h4>Atravesse o portal</h4><p>Siga a linha, resolva os enigmas e abra o baú. No fim, conte o que achou.</p></div></div>
       <div class="caixa"><h4>Segurança em primeiro lugar</h4><p>Criança sempre acompanhada de um adulto. Olhe por onde anda e não atravesse ruas olhando para a tela. Se um ponto parecer perigoso, não vá.</p></div>
-      <button class="btn verde" id="comoJogar">Escolher o parque</button>
     </div></div>
   </section>
 
@@ -415,7 +414,6 @@ function irPara(id){
   if(id==='vMapa'&&MAPA)MAPA.resize();
 }
 
-$('comoJogar').addEventListener('click',function(){irPara('vMapa');falar(FALAS[0]);});
 $('bGeral').addEventListener('click',function(){pararTour();fecharFolha();enquadrar(true);});
 $('bTour').addEventListener('click',tour);
 $('bEu').addEventListener('click',ondeEstou);
