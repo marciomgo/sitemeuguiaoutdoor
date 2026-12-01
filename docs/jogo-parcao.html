@@ -1551,7 +1551,7 @@ if (DADOS.livre && MUSICA_NO_JOGO) {
   btn.onclick = baixar;
 })();
 </script>
-<!-- blocos do modo "combate": monstros3d, bauFinal, missaoEnigma, marcoMoeda, missaoNatal, mineu3d, companheiro, pesca, travaVoltar, telemetria, pesquisa, pacoteObrigatorio -->
+<!-- blocos do modo "combate": monstros3d, bauFinal, missaoEnigma, marcoMoeda, missaoNatal, mineu3d, companheiro, pesca, travaVoltar, telemetria, pesquisa, pacoteObrigatorio, temaMgo -->
 <style>/* bloco missaoEnigma */
 /* bloco missaoEnigma: HUD do ponto, caderno de pistas, tela do desafio (Mineu pergunta), pista ganha e teclado da senha do bau */
 #msHud{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:7;display:none;padding:7px 14px;border-radius:999px;background:rgba(27,94,32,.9);color:#fff;font:700 14px system-ui,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.35);white-space:nowrap}
@@ -1803,6 +1803,104 @@ if (DADOS.livre && MUSICA_NO_JOGO) {
 #bOffline.pacotePrincipal{background:#ffd54f;color:#3b2a00;border-color:#ffd54f;font-size:16px;padding:14px 18px}
 #bInicio.pacoteTrava{opacity:.45;filter:grayscale(.6)}
 #bAssimMesmo{display:none;background:none;border:0;color:#fff;text-decoration:underline;font-size:12px;text-align:center;opacity:.85;cursor:pointer;touch-action:manipulation;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+</style>
+<style>/* bloco temaMgo */
+/* bloco temaMgo: o visual da CAPA do site (madeira, creme, dourado, botao laranja grosso) aplicado a todas as telas do jogo.
+   Vai por ultimo na lista de blocos para valer sobre os outros. So cores, bordas e fontes: nao muda o que o jogo faz. */
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Lilita+One&display=swap');
+
+:root{
+  --mgo-creme:linear-gradient(#fffaec,#f6e2b4);
+  --mgo-creme2:linear-gradient(#fffaec,#f1d9a4);
+  --mgo-ouro:#c98f3f;
+  --mgo-madeira:#7a4a17;
+  --mgo-marrom:#4a2c14;
+  --mgo-laranja:linear-gradient(#ffe98a,#ffb62e 55%,#f08a14);
+  --mgo-fonte:'Fredoka','Trebuchet MS',system-ui,sans-serif;
+  --mgo-titulo:'Lilita One','Fredoka',sans-serif;
+}
+
+/* fonte da capa em tudo (o mapa em si fica de fora) */
+body,body *:not(.maplibregl-canvas):not(.maplibregl-canvas *){font-family:var(--mgo-fonte) !important}
+h1,h2,h3,#bInicio,#bDeNovo,#bOffline.pacotePrincipal,#pqEnviar,.caixaP h2,.nt-h,.nt-titulo,.ms-card h2,#pesquisaJogo h2,.ms-bt,#bPesquisaFim{font-family:var(--mgo-titulo) !important;font-weight:400 !important;letter-spacing:.4px}
+
+/* telas de fundo (antes de jogar, parabens, cenas): marrom quente em vez de verde/cinza */
+#inicio{background:radial-gradient(circle at 50% 40%,rgba(70,40,12,.35),rgba(40,22,6,.72))}
+#parabens,#ntTela,#ntPista,#ntCaderno,#ntSenha,#msDesafio,#msPistaCard,#msCadernoPainel,#msSenha,#pesquisaJogo{background:rgba(40,22,6,.74) !important}
+
+/* botao principal: o mesmo laranja grosso do "Jogar gratis" da capa */
+#bInicio,#bDeNovo,#bOffline.pacotePrincipal,#pesquisaJogo #pqEnviar,.ms-bt.ms-ok{
+  border:0 !important;border-radius:20px !important;color:#5a2a05 !important;background:var(--mgo-laranja) !important;
+  box-shadow:inset 0 3px 0 rgba(255,255,255,.65),inset 0 -4px 0 rgba(150,70,0,.35),0 6px 0 #8c4a08,0 12px 24px rgba(255,150,30,.35) !important;
+  text-shadow:0 1px 0 rgba(255,255,255,.6)}
+#bInicio{font-size:26px !important;padding:16px 30px 18px !important}
+#bDeNovo{font-size:22px !important;padding:12px 26px 14px !important}
+#bInicio:active,#bDeNovo:active,#bOffline.pacotePrincipal:active,#pqEnviar:active{transform:translateY(5px) !important;box-shadow:inset 0 3px 0 rgba(255,255,255,.65),0 1px 0 #8c4a08 !important}
+#bInicio.pacoteTrava{opacity:.55}
+#pesquisaJogo #pqEnviar:disabled{background:#d9c7a3 !important;color:#8a7650 !important;box-shadow:inset 0 0 0 2px #fff6d8,0 4px 0 #a98e57 !important}
+
+/* botao secundario: creme com friso dourado, como "Entrar" da capa */
+#bOffline:not(.pacotePrincipal),#bPesquisaFim,.ms-bt:not(.ms-ok),.ms-peq,.ms-alt,#pesquisaJogo .pq-chip,#pesquisaJogo .pq-cara{
+  background:var(--mgo-creme2) !important;color:var(--mgo-marrom) !important;border:0 !important;border-radius:16px !important;
+  box-shadow:inset 0 0 0 2px #fff6d8,0 0 0 2px var(--mgo-ouro),0 5px 0 2px var(--mgo-madeira) !important;text-shadow:none !important;margin-bottom:6px}
+#bOffline:not(.pacotePrincipal):disabled{opacity:.6}
+.ms-alt{margin-bottom:8px}
+.ms-alt.ms-certa{background:linear-gradient(#e2f5c9,#b9e08f) !important;box-shadow:inset 0 0 0 2px #fff,0 0 0 2px #5d9a2c,0 5px 0 2px #3f6e1c !important}
+.ms-alt.ms-errada{background:linear-gradient(#ffe0d6,#f7b3a0) !important;box-shadow:inset 0 0 0 2px #fff,0 0 0 2px #c4472a,0 5px 0 2px #8a2c17 !important}
+#pesquisaJogo .pq-chip.on,#pesquisaJogo .pq-cara.on{background:var(--mgo-laranja) !important;color:#5a2a05 !important}
+#bAssimMesmo{color:#ffe9b0 !important}
+#msgOff{color:#fff4cf !important}
+#barraPacote{background:rgba(255,246,216,.3) !important;border-radius:8px;box-shadow:inset 0 0 0 2px rgba(201,143,63,.7)}
+#barraPacote i{background:var(--mgo-laranja) !important}
+
+/* paineis (parabens, cenas, perguntas, pesquisa): papel creme com borda dourada e sombra de madeira */
+.caixaP,.ms-card,.nt-card,#pesquisaJogo .pq-card{
+  background:var(--mgo-creme) !important;border:4px solid var(--mgo-ouro) !important;border-radius:22px !important;color:var(--mgo-marrom) !important;
+  box-shadow:0 6px 0 var(--mgo-madeira),0 14px 30px rgba(30,12,40,.5),inset 0 0 0 2px #fff6d8 !important}
+.caixaP h2,.ms-card h2,.nt-h,#pesquisaJogo h2{color:var(--mgo-madeira) !important}
+.caixaP p,.ms-sub,.ms-tx,.nt-p,#pesquisaJogo .pq-sub,#pesquisaJogo .pq-nota{color:#6b4a22 !important}
+.statsP div{background:#fffdf3 !important;border:2px solid #e8c77f !important}
+.statsP b{color:var(--mgo-madeira) !important}.statsP span{color:#8a6a3a !important}
+.ms-balao{background:#fffdf3 !important;border:2px solid #e0b866 !important}
+.ms-balao:before{border-right-color:#e0b866 !important}
+.ms-mineu,.ms-mineu-g,.nt-retrato{border-color:var(--mgo-ouro) !important;background:#fff8e1 !important}
+.ms-pista,.nt-regras{background:#fff4d2 !important;border-color:#e8c77f !important;color:#6b4a22 !important}
+.ms-dig i{border-color:var(--mgo-ouro) !important}
+.ms-cur{background:#fff4d2 !important;color:#6b4a22 !important}
+.nt-banner{border-bottom:4px solid var(--mgo-ouro)}
+.nt-card .ms-rodape,.nt-card .ms-bts{background:#f9ecc8 !important;border-top-color:#e8c77f !important}
+#pesquisaJogo textarea{border:2px solid var(--mgo-ouro) !important;background:#fffdf3;border-radius:12px !important}
+
+/* etiquetas e avisos sobre o mapa: marrom com friso dourado */
+.chip,#legenda,#aviso,#nivelTag,#pausaSat,#msHud,#ntHud,.nt-seta-t{
+  background:rgba(60,34,10,.9) !important;color:#fff4cf !important;border:2px solid var(--mgo-ouro);box-shadow:0 3px 0 rgba(30,14,2,.5) !important}
+.chip b,#bus,#legenda{color:#ffd877 !important}
+#msBtnCaderno,#ntBtnCad{background:var(--mgo-creme2) !important;color:var(--mgo-marrom) !important;border:2px solid var(--mgo-ouro) !important;box-shadow:0 3px 0 var(--mgo-madeira) !important}
+#msBtnCaderno b,#ntBtnCad b{background:#f08a14 !important}
+
+/* botoes redondos do jogo (mapa, tiro, trocar pedra) */
+#painel button,#controles button,#btnAtirar,#btnTrocaPedra{
+  background:var(--mgo-creme2) !important;border:2px solid var(--mgo-ouro) !important;box-shadow:inset 0 0 0 2px #fff6d8,0 4px 0 var(--mgo-madeira),0 8px 14px rgba(30,12,40,.35) !important}
+#painel button:active,#controles button:active,#btnAtirar:active{background:#ffe9a8 !important}
+#painel button.ligado{background:var(--mgo-laranja) !important}
+#btnTrocaPedra.esp{background:#ffe9a8 !important;border-color:#e8931a !important}
+#btnTrocaPedra small,#bInc small{color:var(--mgo-marrom) !important}
+.pedra-reserva{background:var(--mgo-creme2) !important;border-color:var(--mgo-ouro) !important}
+#foraArea{background:rgba(176,46,24,.95) !important;border-color:#ffe9b0 !important;border-radius:16px !important}
+
+/* botao "Ativar GPS" enquanto o parque nao esta baixado: creme apagado (o laranja fica so para a acao certa) */
+#bInicio{font-size:22px !important;padding:14px 22px 16px !important;white-space:normal}
+#bInicio.pacoteTrava{opacity:1 !important;filter:none !important;background:var(--mgo-creme2) !important;color:#9a8660 !important;text-shadow:none !important;
+  box-shadow:inset 0 0 0 2px #fff6d8,0 0 0 2px var(--mgo-ouro),0 5px 0 2px var(--mgo-madeira) !important}
+
+/* tela de antes de jogar: o logo da capa no alto, para parecer o mesmo jogo */
+#inicio{background:linear-gradient(rgba(40,22,6,.75),rgba(40,22,6,.45) 38%,rgba(40,22,6,.7)) !important}
+#inicio:before{content:'';position:absolute;top:calc(env(safe-area-inset-top,0px) + 22px);left:50%;transform:translateX(-50%);width:min(220px,50vw);height:min(120px,14vh);background:url(logo-multiverso-mgo.png) center/contain no-repeat;filter:drop-shadow(0 3px 4px rgba(40,22,6,.6));pointer-events:none}
+
+/* antes de jogar: a propria imagem da capa de fundo (logo legivel no ceu) e os botoes embaixo, como na capa do site */
+#inicio{align-items:flex-end !important;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 18px);box-sizing:border-box;
+  background:linear-gradient(rgba(40,22,6,0) 52%,rgba(40,22,6,.88) 86%),url(capa-fundo.jpg) center top/cover no-repeat,#2a1a0c !important}
+@media(min-aspect-ratio:1/1){#inicio{background:linear-gradient(rgba(40,22,6,0) 55%,rgba(40,22,6,.9) 90%),url(capa-fundo-desktop.jpg) center top/cover no-repeat,#2a1a0c !important}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script>window.MGO_ATIVOS={"proprios":["monstros-3d.js","modelos/BlueDemon.gltf","modelos/Dragon_Evolved.gltf","modelos/Orc.gltf","modelos/Dragon.gltf","bau-final.js","modelos/Chest_Wood.gltf","modelos/Chest_Wood.bin","modelos/T_Trim_Furniture_BaseColor.png","modelos/T_Trim_Metal_BaseColor.png","missao-enigma.js","banco-desafios.json","marco-moeda.js","modelos/rock_tallB.glb","modelos/logo-multiverso-mgo.png","missao-natal.js","natal-props.js","natal/portal.png","natal/padaria.png","natal/oficina.png","natal/sinos.png","natal/biblioteca.png","natal/arvore.png","natal/rena.png","natal/taberna.png","natal/caverna.png","natal/final.png","natal/duendes.png","natal/biscoitos.png","natal/caixas.png","natal/objetos.png","natal/seta.png","joystick.js","natal/mamona.png","natal/vara.png","mineu-3d.js","companheiro.js","natal/cao-parado.png","natal/cao-andar-1.png","natal/cao-andar-2.png","natal/cao-rabo.png","natal/cao-sentado-esq.png","natal/cao-sentado-meio.png","natal/cao-sentado-dir.png","natal/mamona.png","pesca.js","trava-voltar.js","telemetria.js","pesquisa.js","pacote-obrigatorio.js"],"externos":["https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js","https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js","https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js"],"modulos":["three","three/addons/loaders/GLTFLoader.js","three/addons/utils/SkeletonUtils.js"]};</script>

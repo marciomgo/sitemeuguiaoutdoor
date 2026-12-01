@@ -45,7 +45,7 @@
 /* logo sem fundo, com brilho claro suave ao redor (o fundo se adapta ao logo) e giro 3D */
 .c-logo{position:relative;display:inline-block;filter:drop-shadow(0 2px 3px rgba(40,22,6,.55))}
 .c-persp{perspective:640px}
-.c-giro{position:relative;transform-style:preserve-3d;animation:cGira 12s linear infinite}
+.c-giro{position:relative;transform-style:preserve-3d;animation:none}
 .c-giro img{display:block;height:min(11vh,92px);width:auto}
 .c-giro .c-lado{position:absolute;left:0;top:0;filter:brightness(.55) saturate(.9)}
 @keyframes cGira{to{transform:rotateY(360deg)}}

@@ -6,10 +6,9 @@
   var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'capa.css'; document.head.appendChild(css);
   var aberta = null; // a capa que esta na tela
 
-  // logo sem fundo e girando em 3D: camadas empilhadas dao a espessura; a da frente e a nitida
+  // logo sem fundo, parado (so a imagem)
   function camadasLogo() {
     var s = '';
-    for (var i = 5; i >= 1; i--) s += '<img class="c-lado" src="logo-multiverso-mgo.png" alt="" aria-hidden="true" style="transform:translateZ(' + (-i * 2.2) + 'px)">';
     return s + '<img class="c-frente" src="logo-multiverso-mgo.png" alt="Multiverso MGO">';
   }
 
