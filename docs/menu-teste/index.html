@@ -18,9 +18,10 @@ button,a{font-family:var(--px)}
 button:focus-visible,a:focus-visible{outline:3px solid #2f7bff;outline-offset:2px}
 
 .topo{display:flex;align-items:center;gap:6px;padding:10px 10px 8px;background:linear-gradient(#6b3f1c,#4a2c14);border-radius:0 0 18px 18px;box-shadow:0 4px 0 #2f1b0c}
-.logo{font-family:var(--tt);font-size:14px;color:#ffd978;margin-right:auto;text-shadow:0 2px 0 #8a3f08;letter-spacing:.5px;white-space:nowrap}
+.logo{margin-right:auto;flex:none;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:4px 8px;cursor:pointer;box-shadow:0 3px 0 #2f1b0c;line-height:0}
+.logo img{display:block;height:44px;width:auto}
 .aba{font-weight:600;font-size:10px;color:#f3dcae;background:rgba(255,255,255,.08);border:0;border-radius:999px;padding:8px 8px;cursor:pointer;white-space:nowrap}
-@media(max-width:359px){.topo{flex-wrap:wrap}.logo{width:100%;text-align:center}}
+@media(max-width:359px){.logo img{height:34px}.logo{padding:3px 5px}}
 .aba.on{background:linear-gradient(#ffa24a,#f58220);color:var(--ink);box-shadow:0 3px 0 #b4540c}
 
 .tela{display:none;flex:1;min-height:0}
@@ -109,7 +110,7 @@ h2{font-family:var(--tt);font-weight:400;font-size:22px;color:var(--or2);margin-
 }
 @media(max-height:640px) and (max-width:759px){.op .foto{height:66px}.guia img{width:50px;height:50px}.balao{min-height:50px}}
 @media(min-width:760px){
-  .logo{font-size:20px}.aba{font-size:13px;padding:9px 16px}
+  .logo img{height:60px}.aba{font-size:13px;padding:9px 16px}
   #vMapa.on{grid-template-columns:380px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:16px;padding:16px}
   .guia{grid-column:1;grid-row:1}
   .guia img{width:78px;height:78px}.balao{font-size:15px;min-height:80px}
@@ -124,7 +125,7 @@ h2{font-family:var(--tt);font-weight:400;font-size:22px;color:var(--or2);margin-
 <body>
 <div id="app">
   <header class="topo">
-    <div class="logo">MULTIVERSO MGO</div>
+    <button class="logo" data-tela="vMapa" aria-label="Multiverso MGO, voltar ao mapa"><img src="logo-multiverso-mgo.png" alt="Multiverso MGO" width="832" height="565"></button>
     <button class="aba on" data-tela="vMapa">MAPA</button>
     <button class="aba" data-tela="vComo">COMO FUNCIONA</button>
     <button class="aba" data-tela="vConta">ENTRAR</button>
