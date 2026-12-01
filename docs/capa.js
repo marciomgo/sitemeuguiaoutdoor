@@ -6,6 +6,13 @@
   var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'capa.css'; document.head.appendChild(css);
   var aberta = null; // a capa que esta na tela
 
+  // logo sem fundo e girando em 3D: camadas empilhadas dao a espessura; a da frente e a nitida
+  function camadasLogo() {
+    var s = '';
+    for (var i = 5; i >= 1; i--) s += '<img class="c-lado" src="logo-multiverso-mgo.png" alt="" aria-hidden="true" style="transform:translateZ(' + (-i * 2.2) + 'px)">';
+    return s + '<img class="c-frente" src="logo-multiverso-mgo.png" alt="Multiverso MGO">';
+  }
+
   function criar() {
   if (aberta) return;
   var capa = document.createElement('section');
@@ -15,7 +22,7 @@
     '<div class="c-palco"><div class="c-fundo"></div><div class="c-brilho"></div></div>' +
     '<canvas class="c-particulas" aria-hidden="true"></canvas>' +
     '<div class="c-sombra"></div>' +
-    '<header class="c-topo"><div class="c-placa"><img src="logo-multiverso-mgo.png" alt="Multiverso MGO"></div>' +
+    '<header class="c-topo"><div class="c-logo"><div class="c-persp"><div class="c-giro">' + camadasLogo() + '</div></div></div>' +
       '<p class="c-frase">Um portal se abriu no parque</p></header>' +
     '<nav class="c-botoes">' +
       '<button type="button" class="c-jogar" data-c="jogar"><b>Jogar grátis</b><small>Escolha o parque · sem cadastro</small></button>' +
@@ -46,13 +53,15 @@
 
 
   /* enquadra a cena: Mineu e Donzito (que vao ate ~91% da altura) nunca ficam atras dos botoes */
-  var palco = capa.querySelector('.c-palco'), PORTAL = { x: 0.5, y: 0.40, raio: 0.28 }, cena = { h: 0, w: 0 };
+  var palco = capa.querySelector('.c-palco'), PORTAL = { x: 0.5, y: 0.40, raio: 0.28 }, cena = { h: 0, w: 0, topo: 0 };
   var PORTAL_EM_PE = { x: 0.5, y: 0.40, raio: 0.28 }, PORTAL_DE_LADO = { x: 0.508, y: 0.37, raio: 0.125 };
   function enquadrar() {
     var vw = capa.clientWidth, vh = capa.clientHeight, largo = vw / vh > 0.75;
     var h, w;
-    if (largo) { // computador / celular deitado: imagem horizontal (1920 x 1080) cobrindo a tela toda
-      h = Math.max(vh, vw * 9 / 16); w = h * 16 / 9; PORTAL = PORTAL_DE_LADO;
+    if (largo) { // computador / celular deitado: imagem horizontal; sobe o suficiente para o botao ficar logo abaixo do Mineu e do Donzito
+      h = Math.max(vw * 9 / 16, vh * 0.92); w = h * 16 / 9; PORTAL = PORTAL_DE_LADO;
+      cena.topo = Math.min(0, vh - 150 - 0.89 * h);
+      palco.style.top = cena.topo + 'px';
     } else { h = Math.min(Math.max(vw * 1.7708, vh), (vh - 168) / 0.91); w = h * 0.5647; PORTAL = PORTAL_EM_PE; }
     cena.h = h; cena.w = w;
     palco.style.height = h + 'px'; palco.style.width = w + 'px';
@@ -74,6 +83,7 @@
   }
   medir(); for (var i = 0; i < 70; i++) neve.push(floco(false));
   window.addEventListener('resize', aoRedimensionar);
+  setTimeout(aoRedimensionar, 250); setTimeout(aoRedimensionar, 1200); // reconfere o tamanho depois que a janela assenta
 
   /* o fundo e a turma acompanham o dedo/mouse em sentidos opostos (sensacao de profundidade) */
   var alvoX = 0, alvoY = 0, px = 0, py = 0;
@@ -89,7 +99,7 @@
       capa.style.setProperty('--px', px.toFixed(4)); capa.style.setProperty('--py', py.toFixed(4));
     }
     g.clearRect(0, 0, L, A);
-    var cx = L / 2 + (PORTAL.x - 0.5) * cena.w + px * -14, cy = (cena.h > A ? A / 2 + (PORTAL.y - 0.5) * cena.h : cena.h * PORTAL.y) + py * -10, raio = cena.w * PORTAL.raio;
+    var cx = L / 2 + (PORTAL.x - 0.5) * cena.w + px * -14, cy = (capa.classList.contains('c-largo') ? cena.topo : 0) + cena.h * PORTAL.y + py * -10, raio = cena.w * PORTAL.raio;
     g.fillStyle = '#fff';
     neve.forEach(function (n, i) {
       n.dy += n.vy * dt; n.dx += Math.sin(t / 900 + n.f) * 5 * dt;
