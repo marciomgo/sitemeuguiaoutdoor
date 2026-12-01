@@ -1,2 +1,3 @@
-# o endereco curto abre o menu (Cloudflare Pages)
-/ /menu-teste/ 302
+# o endereco curto e a home do jogo; o endereco antigo do menu leva pra ela (Cloudflare Pages)
+/menu-teste / 302
+/menu-teste/ / 302

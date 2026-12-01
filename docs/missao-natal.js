@@ -503,7 +503,7 @@ function iniciarBloco() {
       cx.querySelector('h2').textContent = 'Fase 1 completa!';
       cx.querySelector('p').textContent = 'Vocês abriram o baú e salvaram a Estrela do Natal. A missão continua nas próximas fases: R$ 9,90, em breve.';
       document.getElementById('bDeNovo').onclick = () => { location.reload(); };
-      const b = document.createElement('button'); b.type = 'button'; b.id = 'ntInicio'; b.textContent = 'Voltar ao início'; b.onclick = () => { location.href = 'menu-teste/'; }; cx.appendChild(b);
+      const b = document.createElement('button'); b.type = 'button'; b.id = 'ntInicio'; b.textContent = 'Voltar ao início'; b.onclick = () => { location.href = '/'; }; cx.appendChild(b);
     } catch (e) { console.error('[natal] fim da fase', e); }
   }
   // QUEDA (regra de 01/12): o Mineu caiu = a fase recomeca do inicio (ainda nao ha pontos de retorno)
@@ -517,7 +517,7 @@ function iniciarBloco() {
     el.pista.style.display = 'none'; el.caderno.style.display = 'none'; el.senha.style.display = 'none';
     mostrarTela(cabecalho({ nome: 'Fase 1', img: 'caverna' }, '') + '<h2 class="nt-h">O Mineu caiu!</h2><p class="nt-p">A fase recomeça do início. Desta vez, cuidem da vida na <b>tenda de cura</b> e fujam das bolas de fogo.</p><div class="ms-bts"><button class="ms-bt ms-ok" type="button" id="ntRecomecar">Recomeçar a fase</button><button class="ms-bt" type="button" id="ntSairFase">Voltar ao início</button></div>', () => {
       document.getElementById('ntRecomecar').onclick = () => recomecarFase();
-      document.getElementById('ntSairFase').onclick = () => recomecarFase('menu-teste/');
+      document.getElementById('ntSairFase').onclick = () => recomecarFase('/');
     });
   }
   function vigiarQueda() {

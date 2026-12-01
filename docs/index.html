@@ -49,7 +49,7 @@ h2{font-family:var(--tt);font-weight:400;font-size:22px;color:var(--or2);margin-
 .op .foto .mi{height:94%}
 .op .foto .dz{height:79%;margin-left:-4px}
 .op.natal{border-color:var(--natal)}
-.op.natal .foto{background-image:url(../natal-teste/natal/portal.png)}
+.op.natal .foto{background-image:url(natal-teste/natal/portal.png)}
 .op .txt{display:block;padding:6px 10px 9px}
 .op b{display:block;font-family:var(--tt);font-weight:400;font-size:17px;line-height:1.1}
 .op.gratis b{color:var(--verde)}
@@ -152,12 +152,12 @@ h2{font-family:var(--tt);font-weight:400;font-size:22px;color:var(--or2);margin-
 
   <main class="tela on" id="vMapa">
     <div class="guia">
-      <img id="mineu" src="../mineu-comemora.png" alt="Mineu, o seu guia">
+      <img id="mineu" src="mineu-comemora.png" alt="Mineu, o seu guia">
       <div class="balao" id="balao" role="button" tabindex="0"><span id="fala"></span></div>
     </div>
     <div class="escolhas">
       <button class="op gratis" id="opGratis">
-        <span class="selo">GRÁTIS</span><span class="foto"><img class="mi" src="../mineu-estilingue-1.png" alt="Mineu"><img class="dz" src="donzito-sentado.png" alt="Donzito, o cachorro"></span>
+        <span class="selo">GRÁTIS</span><span class="foto"><img class="mi" src="mineu-estilingue-1.png" alt="Mineu"><img class="dz" src="donzito-sentado.png" alt="Donzito, o cachorro"></span>
         <span class="txt"><b>Jogar agora</b><small>Fase 1 da Missão de Natal, sem cadastro</small></span>
       </button>
       <button class="op natal" id="opNatal">
@@ -361,17 +361,17 @@ function abrirParque(p){
   var d=km(p);
   abrirFolha('Parque '+p.nome,
     (d!==null&&d<80?'<p class="nota" style="margin:-4px 0 0">'+textoKm(d)+'</p>':'')+avisoComputador()+
-    '<a class="btn verde" href="../jogo-'+p.id+'.html">Jogar grátis aqui<small>Fase 1 da Missão de Natal</small></a>'+
+    '<a class="btn verde" href="jogo-'+p.id+'.html">Jogar grátis aqui<small>Fase 1 da Missão de Natal</small></a>'+
     '<button class="btn natal" data-natal>Próximas fases · R$ 9,90<small>Em breve</small></button>'+
-    '<a class="btn linha" href="../mapa3d-livre.html">Estou em casa: treinar<small>Treino de mira, de qualquer lugar</small></a>');
+    '<a class="btn linha" href="mapa3d-livre.html">Estou em casa: treinar<small>Treino de mira, de qualquer lugar</small></a>');
   voarPara(p);falar('Parque '+p.nome+'! Se você já estiver lá, é só tocar em "Jogar grátis aqui".');
 }
 function escolherParque(){
   pararTour();irPara('vMapa');
   var lista=PARQUES.slice();if(minhaPos)lista.sort(function(a,b){return km(a)-km(b)});
   abrirFolha('Onde você vai jogar?',avisoComputador()+
-    '<div class="grade">'+lista.map(function(p){var d=km(p);return '<a class="btn verde" href="../jogo-'+p.id+'.html">'+p.nome+(d!==null&&d<80?'<small>'+textoKm(d)+'</small>':'')+'</a>';}).join('')+'</div>'+
-    '<a class="btn linha" href="../mapa3d-livre.html">Estou em casa: treinar</a>');
+    '<div class="grade">'+lista.map(function(p){var d=km(p);return '<a class="btn verde" href="jogo-'+p.id+'.html">'+p.nome+(d!==null&&d<80?'<small>'+textoKm(d)+'</small>':'')+'</a>';}).join('')+'</div>'+
+    '<a class="btn linha" href="mapa3d-livre.html">Estou em casa: treinar</a>');
   enquadrar(true);falar('O jogo grátis acontece dentro do parque. Qual você escolhe?');
 }
 function abrirModal(html){$('modal').innerHTML=html;$('fundo').classList.add('on');var b=$('modal').querySelector('button');if(b)b.focus();}
