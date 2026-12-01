@@ -21,8 +21,6 @@ function iniciarBloco() {
     const js = document.createElement('script'); js.src = 'joystick.js'; document.head.appendChild(js);
     setInterval(function () { try { if (typeof modoReal !== 'undefined' && modoReal) modoReal = false; } catch (e) {} }, 400);
   }
-  // GRATIS (01/12): o jogo dos parques e o COMECO da missao (PONTOS_GRATIS pontos); a missao inteira fica para quem comprar (compra ainda nao existe).
-  const GRATIS = !(location.pathname.indexOf('natal-teste') >= 0 || (DEV && Q.get('completa') === '1')), PONTOS_GRATIS = 3;
   window.MGO_PESCA_MANUAL = true; // pescaria: so pela vara de pescar caida na beira do lago
   try { if (DADOS.regrasDinamicas && DADOS.regrasDinamicas.itens) Object.assign(DADOS.regrasDinamicas.itens, { curasPorBase: 0, pedrasPorBase: 0, curas: 0, pedras: 0 }); } catch (e) {} // cura = tenda hospital; municao = mamoneiras
   // 10 pontos no percurso (9 bases + o bau) e mais espalhados: so afeta a MONTAGEM do combate neste modo
@@ -65,13 +63,8 @@ function iniciarBloco() {
 
   recortar(IMG('seta'), 1, 0).then((u) => { S.seta = u; const i = document.querySelector('#ntSeta img'); if (i) i.src = u; });
 
-  recortar(IMG('mamona'), 1, 0).then((u) => { S.mamona = u; trocarIconeMunicao(); });
+  recortar(IMG('mamona'), 1, 0).then((u) => { S.mamona = u; });
   recortar(IMG('vara'), 1, 0).then((u) => { S.vara = u; });
-  function trocarIconeMunicao() {
-    if (!S.mamona) return; const img = '<img src="' + S.mamona + '" alt="Mamona" style="width:32px;height:32px;object-fit:contain;vertical-align:middle">';
-    try { window.MGO_ICONE_MUNICAO = img; const orig = window.iconeArma; if (orig && !orig._mamona) { const novo = (k) => (k === 'normal' ? img : orig(k)); novo._mamona = true; window.iconeArma = novo; } pintaMunicao(); } catch (e) { console.error('[natal] icone mamona', e); }
-  }
-
   // ================= UTIL =================
   const $ = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h !== undefined) e.innerHTML = h; return e; };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -259,7 +252,7 @@ function iniciarBloco() {
   };
   function abrirIntro() {
     const f = FALAS.largada;
-    mostrarTela(cabecalho({ nome: 'O portal do Natal', img: 'portal' }, '') + '<h2 class="nt-h">' + f[0] + '</h2><p class="nt-p">' + f[1] + '</p><div class="ms-bts"><button class="ms-bt ms-ok" type="button" id="ntOk">' + f[2] + '</button></div>', () => {
+    mostrarTela(cabecalho({ nome: 'Fase 1 · O portal do Natal', img: 'portal' }, '') + '<h2 class="nt-h">' + f[0] + '</h2><p class="nt-p">' + f[1] + '</p><div class="ms-bts"><button class="ms-bt ms-ok" type="button" id="ntOk">' + f[2] + '</button></div>', () => {
       document.getElementById('ntOk').onclick = () => { som('ok'); fecharTela(); msg('Sigam a linha tracejada até: ' + ROTEIRO[0].nome + '.', 5000); };
     });
   }
@@ -473,39 +466,6 @@ function iniciarBloco() {
       s.visible = true; s.position.set(ux * dist, 0.12, uz * dist); s.rotation.y = -rumo; s.scale.setScalar(1 + 0.15 * Math.sin(t * 5 - k)); s.userData.mats.forEach((mt, j) => { mt.opacity = aparece * (j ? 1 : 0.75); });
     });
   }
-  // O DONZITO, AMIGO DO MINEU (folha de 4 quadros de costas feita pelo Marcio em outra IA em 30/11; fundo verde recortado; o passo direito e o esquerdo com as pernas de tras espelhadas): anda ao lado dele, a direita. Andando alterna as duas passadas; parado abana o rabo.
-  const QUADROS = { parado: 'cao-parado', andar1: 'cao-andar-1', andar2: 'cao-andar-2', rabo: 'cao-rabo', sentaE: 'cao-sentado-esq', sentaM: 'cao-sentado-meio', sentaD: 'cao-sentado-dir' };
-  function ligarCachorro() {
-    if (M.cachorro) return;
-    const e = document.createElement('div'); e.className = 'nt-cao'; e.style.zIndex = 99999;
-    const imgs = {}; Object.keys(QUADROS).forEach((k) => { const im = document.createElement('img'); im.alt = k.indexOf('senta') === 0 ? '' : 'Donzito'; if (k.indexOf('senta') !== 0) im.className = 'em-pe'; im.src = IMG(QUADROS[k]); im.style.display = k === 'parado' ? '' : 'none'; e.appendChild(im); imgs[k] = im; });
-    const mk = new maplibregl.Marker({ element: e, anchor: 'bottom', pitchAlignment: 'viewport', rotationAlignment: 'viewport' }).setLngLat([POS.lng, POS.lat]).addTo(mapa);
-    const c = M.cachorro = { el: e, mk, imgs, lat: null, lng: null, antes: 0, atual: 'parado', passo: 0, h: 0, quieto: 9 }; // quieto = ha quantos segundos esta parado
-    (function quadro(agora) {
-      try {
-        const liga = typeof jogoIniciado !== 'undefined' && jogoIniciado && !(typeof satelite !== 'undefined' && satelite);
-        e.style.visibility = liga ? '' : 'hidden';
-        if (liga) {
-          const dt = Math.min(0.1, Math.max(0.001, (agora - (c.antes || agora - 16)) / 1000)); c.antes = agora;
-          // tamanho e lugar relativos ao Mineu na TELA: assim ele fica sempre do lado, em qualquer zoom ou inclinacao
-          /* mede o desenho PARADO do Mineu; andando/atirando ele fica escondido (altura 0): guarda a ultima medida, para o Donzito nao crescer */
-          const parada = typeof elMineu !== 'undefined' && elMineu.querySelector('.corpo img'), medida = parada ? parada.getBoundingClientRect().height : 0; if (medida > 20) c.hm = medida;
-          const hm = c.hm || 95;
-          const h = Math.max(56, Math.min(170, hm * 0.84)); if (Math.abs(h - c.h) > 1) { c.h = h; e.style.height = h + 'px'; e.style.width = (h * 240 / 420) + 'px'; }
-          const p = mapa.project([POS.lng, POS.lat]), alvo = mapa.unproject([p.x + hm * 0.55, p.y + hm * 0.07]);
-          if (c.lat === null || Math.hypot((alvo.lat - c.lat) * 111320, (alvo.lng - c.lng) * 111320 * Math.cos(POS.lat * rad)) > 12) { c.lat = alvo.lat; c.lng = alvo.lng; }
-          const k = 1 - Math.exp(-5.5 * dt), de = (alvo.lng - c.lng) * k * 111320 * Math.cos(POS.lat * rad), dn = (alvo.lat - c.lat) * k * 111320;
-          c.lat += dn / 111320; c.lng += de / (111320 * Math.cos(POS.lat * rad)); mk.setLngLat([c.lng, c.lat]);
-          const andando = Math.hypot(de, dn) / dt > 0.5;
-          c.quieto = andando ? 0 : c.quieto + dt;
-          // andando: passadas · parou agora: em pe abanando · parado ha mais de 1,2 s: SENTA e abana o rabo de um lado ao outro
-          const novo = andando ? ['andar1', 'parado', 'andar2', 'parado'][Math.floor(agora / 140) % 4] : c.quieto < 1.2 ? (Math.floor(agora / 220) % 2 ? 'rabo' : 'parado') : ['sentaE', 'sentaM', 'sentaD', 'sentaM'][Math.floor(agora / 230) % 4];
-          if (novo !== c.atual) { imgs[c.atual].style.display = 'none'; imgs[novo].style.display = ''; c.atual = novo; }
-        }
-      } catch (err) { if (!window.__caoErro) { window.__caoErro = err; console.error('[natal] cachorro', err); } }
-      requestAnimationFrame(quadro);
-    })(performance.now());
-  }
   // so aparecem as bombas dentro do alcance de visao (o mesmo do tiro): o resto se descobre explorando
   function bombasNoAlcance() { (M.bombas3d || []).forEach((o) => { o.visible = metrosAte(o.userData.pos.lat, o.userData.pos.lng).d <= ALCANCE_TIRO_M; }); }
   // desenho da mamoneira (o mesmo modelo 3D, fotografado uma vez) para o aviso
@@ -536,16 +496,17 @@ function iniciarBloco() {
     ROTEIRO.forEach((r, i) => obstaculo(i, i === M.idx));
     try { if (window.MGO_BAU && MGO_BAU.ocultar) MGO_BAU.ocultar(M.idx < M.n); } catch (e) {}
   }
-  function fimDoGratis() {
-    M.fim = true; M.secundario = null; document.body.classList.add('nt-fim'); el.hud.style.display = 'none'; el.cad.style.display = 'none';
-    mostrarTela(cabecalho({ nome: 'A jornada continua', img: 'portal' }, '') + '<h2 class="nt-h">Vocês completaram o começo da missão!</h2><p class="nt-p">Dois bilhetes já estão no caderno. Faltam outros <b>2</b> para descobrir a senha do baú e salvar a <b>Estrela do Natal</b> do Dragão Resmungão.</p><p class="nt-p">A missão completa vai custar <b>R$ 9,90</b> e ainda não está à venda. Em breve!</p><div class="ms-bts"><button class="ms-bt ms-ok" type="button" id="ntFimMenu">Voltar ao início</button><button class="ms-bt" type="button" id="ntFimDeNovo">Jogar de novo</button></div>', () => {
-      som('ok');
-      document.getElementById('ntFimMenu').onclick = () => { location.href = 'menu-teste/'; };
-      document.getElementById('ntFimDeNovo').onclick = () => { location.reload(); };
-    });
+  // tela de comemoracao desta fase (o bau aberto chama a comemoracao do jogo)
+  function fimDaFase() {
+    try {
+      const cx = document.querySelector('#parabens .caixaP'); if (!cx || cx.dataset.fase) return; cx.dataset.fase = '1';
+      cx.querySelector('h2').textContent = 'Fase 1 completa!';
+      cx.querySelector('p').textContent = 'Vocês abriram o baú e salvaram a Estrela do Natal. A missão continua nas próximas fases: R$ 9,90, em breve.';
+      document.getElementById('bDeNovo').onclick = () => { location.reload(); };
+      const b = document.createElement('button'); b.type = 'button'; b.id = 'ntInicio'; b.textContent = 'Voltar ao início'; b.onclick = () => { location.href = 'menu-teste/'; }; cx.appendChild(b);
+    } catch (e) { console.error('[natal] fim da fase', e); }
   }
   function avancar(i) {
-    if (GRATIS && i + 1 >= PONTOS_GRATIS) { fimDoGratis(); return; }
     M.secundario = null; M.idx = i + 1; estiloPinos(); atualizarAlvo();
     if (M.idx >= M.n) msg('🎉 Todos os bilhetes! Derrote o Dragão Resmungão e vá ao baú 🧰 para digitar a senha.', 7000);
     else msg('Muito bem! Próximo ponto: ' + ROTEIRO[M.idx].nome + '.', 4500);
@@ -553,7 +514,7 @@ function iniciarBloco() {
   let avisouGuard = 0;
   function laco() {
     try {
-      if (!M.ativa || M.fim || typeof jogoIniciado === 'undefined' || !jogoIniciado || (typeof celebrou !== 'undefined' && celebrou)) { el.hud.style.display = 'none'; el.cad.style.display = 'none'; atualizarAlvo(); return; }
+      if (!M.ativa || typeof jogoIniciado === 'undefined' || !jogoIniciado || (typeof celebrou !== 'undefined' && celebrou)) { el.hud.style.display = 'none'; el.cad.style.display = 'none'; atualizarAlvo(); return; }
       el.cad.style.display = 'block'; el.hud.style.display = 'block';
       if (!M.intro && !window.MGO_DESAFIO) { M.intro = true; abrirIntro(); }
       { const agora = performance.now(); if (!window.MGO_DESAFIO && !window.MGO_PESCANDO) { usarEstacoes(agora); fogoDosMinis(agora); procurarVara(agora); usarVara(); } }
@@ -562,7 +523,7 @@ function iniciarBloco() {
       laçoLuzes();
       if (M.idx < M.n) {
         const p = M.pontos[M.idx], r = ROTEIRO[M.idx], d = Math.round(metrosAte(p.lat, p.lng).d), luzes = M.luzes && M.luzes.idx === M.idx && !M.luzes.concluida;
-        { const longo = luzes ? '⭐ Luzinhas ' + M.luzes.n + '/3' : '🎯 Ponto ' + (M.idx + 1) + ' de ' + (GRATIS ? PONTOS_GRATIS : M.pontos.length) + ' · ' + r.nome + ' · ' + (d > 999 ? Math.round(d / 100) / 10 + ' km' : d + ' m'); hudIcone(luzes ? '⭐' : '🎯', luzes ? M.luzes.n + '/3' : (M.idx + 1) + '/' + (GRATIS ? PONTOS_GRATIS : M.pontos.length), longo); }
+        { const longo = luzes ? '⭐ Luzinhas ' + M.luzes.n + '/3' : '🎯 Ponto ' + (M.idx + 1) + ' de ' + M.pontos.length + ' · ' + r.nome + ' · ' + (d > 999 ? Math.round(d / 100) / 10 + ' km' : d + ' m'); hudIcone(luzes ? '⭐' : '🎯', luzes ? M.luzes.n + '/3' : (M.idx + 1) + '/' + M.pontos.length, longo); }
         if (!window.MGO_DESAFIO && !window.MGO_PESCANDO && !luzes && d <= CHEGADA_M) {
           // REGRA (24/11): os monstros NAO travam a missao; podem ser ignorados. Chegou perto, abre.
           if (r.tipo === 'casa') CASAS[r.id](r, M.idx); else if (r.tipo === 'passagem') passagem(r, M.idx);
@@ -640,14 +601,14 @@ function iniciarBloco() {
     afastarDoMarco(d, pinos);
     const portalPos = afastar(deslocar(POS.lat, POS.lng, 6, bearing + 50)), Mp = montarProps(d.pontos, portalPos);
     M = { ativa: true, pontos: d.pontos, n: ROTEIRO.length - 1, pinos, idx: 0, pecas: 0, intro: false, portal: portalPos, cofre, resolvido: false, props: Mp.grupos, arvoreAcesa: false, luzes: null };
-    M.monstros = prepararMonstros(d.pontos); Mp.estacoes = []; M.cena = Mp.cena; try { ligarCachorro(); } catch (e) { console.error('[natal] cachorro', e); } M.bombas3d = criarBombas3D(Mp.cena); Mp.guia = criarGuia(Mp.cena);
-    estiloPinos(); atualizarConta();
+    M.monstros = prepararMonstros(d.pontos); Mp.estacoes = []; M.cena = Mp.cena; M.bombas3d = criarBombas3D(Mp.cena); Mp.guia = criarGuia(Mp.cena);
+    estiloPinos(); atualizarConta(); fimDaFase();
     try { municao.normal = MAMONAS_INICIAIS; pintaMunicao(); } catch (e) {}
     try { zoom = 20.6; } catch (e) {} // zoom de perto: um passo antes do maximo (21)
     quandoMapaPronto(() => setTimeout(() => criarEstacoes(Mp), 600));
     const ligar = () => { if (!mapa.getLayer('natal-props')) mapa.addLayer(camada(Mp)); };
     if (mapa.loaded()) ligar(); else mapa.on('load', ligar);
-    console.log('[natal] pronta | senha (so para teste):', cofre.codigo, '| bilhetes:', cofre.pistas.map((p) => p.g + ' ' + p.A + '/' + p.B).join(' · '));
+    if (DEV) console.log('[natal] pronta | senha (so para teste):', cofre.codigo, '| bilhetes:', cofre.pistas.map((p) => p.g + ' ' + p.A + '/' + p.B).join(' · '));
   }
   window.MGO_MISSAO = {
     iniciar, ativa: () => !!M.ativa, pecasCompletas: () => !M.ativa || M.pecas >= 4, faltam: () => (M.ativa ? 4 - M.pecas : 0), exigeSenha: () => !!M.ativa && !M.resolvido, pedirSenha, estado: () => M, _gerarCofre: ENIGMA && ENIGMA._gerarCofre,
