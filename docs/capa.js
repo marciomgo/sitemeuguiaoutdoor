@@ -62,11 +62,15 @@
       h = Math.max(vw * 9 / 16, vh * 0.92); w = h * 16 / 9; PORTAL = PORTAL_DE_LADO;
       cena.topo = Math.min(0, vh - 150 - 0.89 * h);
       palco.style.top = cena.topo + 'px';
-    } else { h = Math.min(Math.max(vw * 1.7708, vh), (vh - 168) / 0.91); w = h * 0.5647; PORTAL = PORTAL_EM_PE; }
+    } else { // celular em pe: a imagem sempre cobre a largura toda; se a tela for curta, sobe um pouco (sem esconder o portal sob o logo)
+      h = Math.max(vw * 1.7708, Math.min(Math.max(vw * 1.7708, vh), (vh - 168) / 0.91)); w = h * 0.5647; PORTAL = PORTAL_EM_PE;
+      cena.topo = Math.min(0, Math.max(vh - 168 - 0.91 * h, -(0.177 * h - 100)));
+      palco.style.top = cena.topo + 'px';
+    }
     cena.h = h; cena.w = w;
     palco.style.height = h + 'px'; palco.style.width = w + 'px';
     capa.classList.toggle('c-largo', largo);
-    capa.classList.toggle('c-estreito', !largo && w < vw - 2);
+    capa.classList.remove('c-estreito');
   }
   enquadrar();
   var parado = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -99,7 +103,7 @@
       capa.style.setProperty('--px', px.toFixed(4)); capa.style.setProperty('--py', py.toFixed(4));
     }
     g.clearRect(0, 0, L, A);
-    var cx = L / 2 + (PORTAL.x - 0.5) * cena.w + px * -14, cy = (capa.classList.contains('c-largo') ? cena.topo : 0) + cena.h * PORTAL.y + py * -10, raio = cena.w * PORTAL.raio;
+    var cx = L / 2 + (PORTAL.x - 0.5) * cena.w + px * -14, cy = cena.topo + cena.h * PORTAL.y + py * -10, raio = cena.w * PORTAL.raio;
     g.fillStyle = '#fff';
     neve.forEach(function (n, i) {
       n.dy += n.vy * dt; n.dx += Math.sin(t / 900 + n.f) * 5 * dt;
