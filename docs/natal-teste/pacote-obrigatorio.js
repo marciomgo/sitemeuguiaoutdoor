@@ -3,7 +3,7 @@
 // Regras: o botao de comecar so libera com o pacote inteiro (conferido toda vez que a pagina abre: o iPhone apaga dados de sites parados); saida: "Jogar assim mesmo".
 // Usa a API que o modelo expoe: window.MGO_OFFLINE = { baixar, verificar, registro } e o evento 'mgo:offline' (progresso).
 (function pacoteObrigatorio() {
-  var ESTIMATIVA_MB = 8; // pacote do parque (mapa + jogo + 3D): 6,6 a 7,6 MB nos 5 parques (medido em 22/11/2026); o numero exato aparece depois de baixar.
+  var ESTIMATIVA_MB = 12; // pacote do parque (mapa + jogo + 3D): 6,6 a 7,6 MB nos 5 parques (medido em 22/11/2026); o numero exato aparece depois de baixar.
   var api = window.MGO_OFFLINE, ini = document.getElementById('bInicio'), bx = document.getElementById('bOffline'), msg = document.getElementById('msgOff');
   if (!api || !ini || !bx || !msg) return; // pagina sem botao de baixar: nada a obrigar
 
@@ -30,10 +30,10 @@
     var r = await api.verificar();
     if (r.ok) {
       travar(false); assim.style.display = 'none'; mostrarBarra(null); window.__semPacote = false;
-      msg.textContent = '✓ Parque pronto (baixado em ' + dataDe(r.registro) + (r.registro.mbTotal ? ', ' + r.registro.mbTotal + ' MB' : '') + '). Pode começar!';
-      bx.textContent = '⬇ Baixar de novo (atualizar)'; bx.classList.remove('pacotePrincipal');
+      msg.textContent = '✓ Parque pronto. É só jogar!';
+      bx.style.display = 'none'; bx.classList.remove('pacotePrincipal'); // o download se faz antes, na home
     } else {
-      travar(true); assim.style.display = 'block'; mostrarBarra(null);
+      travar(true); assim.style.display = 'block'; mostrarBarra(null); bx.style.display = '';
       msg.textContent = MOTIVOS[r.motivo] || MOTIVOS.erro;
       bx.textContent = '⬇ Baixar o parque para jogar'; bx.classList.add('pacotePrincipal');
     }

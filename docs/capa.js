@@ -3,9 +3,11 @@
 (function () {
   'use strict';
   var q = new URLSearchParams(location.search);
-  if (q.has('code') || q.has('compra') || q.has('error') || q.has('semcapa')) return; // voltando do login/pagamento: vai direto pra conta
-
   var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'capa.css'; document.head.appendChild(css);
+  var aberta = null; // a capa que esta na tela
+
+  function criar() {
+  if (aberta) return;
   var capa = document.createElement('section');
   capa.id = 'capa'; capa.setAttribute('aria-label', 'Multiverso MGO');
   capa.innerHTML =
@@ -20,11 +22,14 @@
       '<div class="c-linha"><button type="button" class="c-menor" data-c="mapa">Ver os parques</button>' + (document.body.classList.contains('so-gratis') ? '' : '<button type="button" class="c-menor" data-c="conta">Entrar</button>') + '</div>' +
       '<button type="button" class="c-elo" data-c="como">Como funciona</button>' +
     '</nav>';
-  document.body.appendChild(capa);
+  document.body.appendChild(capa); aberta = capa;
+  function aoRedimensionar() { if (vivo) { enquadrar(); medir(); } }
 
   var fecharTimer = null, vivo = true;
   function sair(depois) {
-    if (!vivo) return; vivo = false; capa.classList.add('c-saindo');
+    if (!vivo) return; vivo = false; aberta = null; window.removeEventListener('resize', aoRedimensionar); capa.classList.add('c-saindo');
+    // marca no historico que saimos da capa: o "voltar" do navegador traz ela de volta
+    try { if (!(history.state && history.state.mgo)) history.pushState({ mgo: 1 }, ''); } catch (e) {}
     fecharTimer = setTimeout(function () { capa.remove(); if (depois) depois(); window.dispatchEvent(new Event('resize')); }, 420);
   }
   capa.addEventListener('click', function (ev) {
@@ -49,7 +54,7 @@
     palco.style.height = h + 'px'; palco.style.width = cena.w + 'px';
     capa.classList.toggle('c-estreito', cena.w < vw - 2);
   }
-  enquadrar(); window.addEventListener('resize', function () { if (vivo) enquadrar(); });
+  enquadrar();
   var parado = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* neve: so DENTRO do portal (fora dele e a realidade) */
@@ -63,7 +68,7 @@
     return { dx: Math.cos(ang) * d, dy: novo ? -Math.abs(Math.sin(ang) * d) : Math.sin(ang) * d, r: .6 + Math.random() * 1.3, vy: 6 + Math.random() * 14, f: Math.random() * 6 };
   }
   medir(); for (var i = 0; i < 70; i++) neve.push(floco(false));
-  window.addEventListener('resize', function () { if (vivo) medir(); });
+  window.addEventListener('resize', aoRedimensionar);
 
   /* o fundo e a turma acompanham o dedo/mouse em sentidos opostos (sensacao de profundidade) */
   var alvoX = 0, alvoY = 0, px = 0, py = 0;
@@ -91,4 +96,21 @@
     if (!parado) requestAnimationFrame(quadro);
   }
   requestAnimationFrame(quadro);
+  }
+
+  function limparTelas() { // fecha folha e janela do menu antes de mostrar a capa
+    var x = document.querySelector('#folha.on [data-fechar]'); if (x) x.click();
+    var fm = document.getElementById('fundo'); if (fm) fm.classList.remove('on');
+    var mapa = document.querySelector('.aba[data-tela="vMapa"]'); if (mapa) mapa.click();
+  }
+  window.addEventListener('popstate', function (e) { if (!(e.state && e.state.mgo)) { limparTelas(); criar(); } });
+  document.addEventListener('click', function (ev) {
+    if (!ev.target.closest || !ev.target.closest('[data-ir="inicio"]')) return;
+    if (history.state && history.state.mgo) history.back(); else { limparTelas(); criar(); }
+  });
+
+  // voltando do login/pagamento (ou ?semcapa) vai direto para o menu
+  if (!(q.has('code') || q.has('compra') || q.has('error') || q.has('semcapa'))) {
+    if (history.state && history.state.mgo) { /* voltou do jogo para o menu: continua no menu */ } else criar();
+  }
 })();

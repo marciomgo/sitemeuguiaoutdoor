@@ -144,12 +144,19 @@ body.so-gratis .aba[data-tela="vConta"],body.so-gratis #opNatal,body.so-gratis [
 body.so-gratis .escolhas{grid-template-columns:1fr}
 body.so-gratis .op.gratis .foto{height:92px}
 @media(min-width:760px){body.so-gratis .op.gratis .foto{height:190px}}
+.btn.baixando{display:flex;align-items:center;justify-content:center;gap:9px;cursor:default}
+.roda{width:18px;height:18px;border-radius:50%;border:3px solid rgba(255,255,255,.45);border-top-color:#fff;animation:gira .8s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
+.barraBaixa{height:10px;border-radius:99px;background:var(--bg2);border:2px solid var(--line);overflow:hidden;margin-top:12px}
+.barraBaixa i{display:block;height:100%;width:0;background:var(--verde);transition:width .3s}
+.grade button.btn{width:100%}
 </style>
 </head>
 <body class="so-gratis"><!-- so-gratis: esconde conta e venda; tirar a classe para religar -->
 <div id="app">
   <header class="topo">
-    <button class="logo" data-tela="vMapa" aria-label="Multiverso MGO, voltar ao mapa"><img src="logo-multiverso-mgo.png" alt="Multiverso MGO" width="832" height="565"></button>
+    <button class="logo" data-ir="inicio" aria-label="Multiverso MGO, voltar ao início"><img src="logo-multiverso-mgo.png" alt="Multiverso MGO" width="832" height="565"></button>
+    <button class="aba" data-ir="inicio">INÍCIO</button>
     <button class="aba on" data-tela="vMapa">MAPA</button>
     <button class="aba" data-tela="vComo">COMO FUNCIONA</button>
     <button class="aba" data-tela="vConta">ENTRAR</button>
@@ -179,11 +186,13 @@ body.so-gratis .op.gratis .foto{height:92px}
   <section class="tela" id="vComo">
     <div class="rolagem"><div>
       <h2>Como funciona</h2>
-      <div class="passo"><b>1</b><div><h4>Escolha um parque</h4><p>São 5 parques de Porto Alegre no mapa. Vá até um deles com o celular.</p></div></div>
-      <div class="passo"><b>2</b><div><h4>Atravesse o portal</h4><p>Um portal se abre no parque: siga a linha, resolva os enigmas dos duendes e abra o baú. É grátis e não pede cadastro. O seu progresso não fica salvo.</p></div></div>
-      <div class="passo"><b>3</b><div><h4>Conte o que achou</h4><p>No fim aparecem umas perguntas rápidas. As respostas vão decidir o que fazemos em seguida.</p></div></div>
-      <div class="caixa"><h4>Antes de sair de casa</h4><p>Leve o celular carregado, com GPS e internet. Na primeira vez o jogo baixa o parque, de preferência no Wi-Fi.</p></div>
-      <div class="caixa"><h4>Segurança em primeiro lugar</h4><p>Criança sempre acompanhada de um adulto. Olhe por onde anda e não atravesse ruas olhando para a tela.</p></div>
+      <div class="passo"><b>1</b><div><h4>Escolha um parque</h4><p>São 5 parques de Porto Alegre. Toque em um deles no mapa.</p></div></div>
+      <div class="passo"><b>2</b><div><h4>Baixe o parque</h4><p>Toque em <b>Baixar o parque</b>, de preferência no Wi-Fi. São cerca de 12 MB.</p></div></div>
+      <div class="passo"><b>3</b><div><h4>No parque, toque em Jogar</h4><p>Ative o GPS e a bússola. <b>A largada pode ser em qualquer lugar do parque</b>: a aventura é montada a partir de onde você estiver.</p></div></div>
+      <div class="passo"><b>4</b><div><h4>Atravesse o portal</h4><p>Siga a linha, resolva os enigmas dos duendes e abra o baú. É grátis e não pede cadastro. O seu progresso não fica salvo.</p></div></div>
+      <div class="passo"><b>5</b><div><h4>Conte o que achou</h4><p>No fim aparecem umas perguntas rápidas. As respostas vão decidir o que fazemos em seguida.</p></div></div>
+      <div class="caixa"><h4>Onde começar</h4><p>Num caminho ou gramado aberto, dentro do parque. Evite começar em quadras, perto da água, em mata fechada ou ao lado de ruas.</p></div>
+      <div class="caixa"><h4>Segurança em primeiro lugar</h4><p>Criança sempre acompanhada de um adulto. Olhe por onde anda e não atravesse ruas olhando para a tela. Se um ponto parecer perigoso, não vá.</p></div>
       <button class="btn verde" id="comoJogar">Começar de graça</button>
     </div></div>
   </section>
@@ -204,11 +213,11 @@ body.so-gratis .op.gratis .foto{height:92px}
 (function(){
 'use strict';
 var PARQUES=[
-  {id:'parcao',nome:'Parcão',lng:-51.2026,lat:-30.0268,lado:'cima'},
-  {id:'germania',nome:'Germânia',lng:-51.1700,lat:-30.0236,lado:'cima'},
-  {id:'farroupilha',nome:'Farroupilha',lng:-51.2160,lat:-30.0388,lado:'dir'},
-  {id:'harmonia',nome:'Harmonia',lng:-51.2310,lat:-30.0405,lado:'esq'},
-  {id:'marinha-do-brasil',nome:'Marinha do Brasil',lng:-51.2265,lat:-30.0455,lado:'baixo'}
+  {id:'parcao',nome:'Parcão',lng:-51.20074,lat:-30.02644,lado:'cima'},
+  {id:'germania',nome:'Germânia',lng:-51.15764,lat:-30.02494,lado:'cima'},
+  {id:'farroupilha',nome:'Farroupilha',lng:-51.21680,lat:-30.03689,lado:'dir'},
+  {id:'harmonia',nome:'Harmonia',lng:-51.23735,lat:-30.04069,lado:'esq'},
+  {id:'marinha-do-brasil',nome:'Marinha do Brasil',lng:-51.23280,lat:-30.05690,lado:'baixo'}
 ];
 var TOQUE=('ontouchstart' in window)||navigator.maxTouchPoints>0;
 var $=function(id){return document.getElementById(id)};
@@ -216,9 +225,9 @@ var MAPA=null,eu=null,minhaPos=null,vigia=null,tourT=null,tourOn=false;
 
 /* ---------- Mineu, o guia ---------- */
 var FALAS=[
-  'Oi! Eu sou o Mineu, o seu guia. Quer experimentar? Toque em "Jogar agora".',
+  'Oi! Eu sou o Mineu, o seu guia. Toque em "Jogar agora" e escolha o parque.',
   'Toque num parque no mapa pra ver o que dá pra fazer lá.',
-  'Está em casa? Dá pra treinar a mira antes de ir pro parque.',
+  'Escolha o parque, baixe e vá até lá. A aventura começa onde você estiver!',
   'Tem um portal escondido nos parques. Vamos atravessar?'
 ];
 var qual=0,digita=null;
@@ -360,23 +369,42 @@ function fecharFolha(){
   $('folha').classList.remove('on');document.body.classList.remove('foco');
   if(MAPA){MAPA.setPadding({top:0,bottom:0,left:0,right:0});MAPA.resize();}
 }
+var baixando=null; /* id do parque sendo baixado */
+function botoesParque(p,recado){
+  var e=window.MGO_BAIXAR?MGO_BAIXAR.estado(p.id):{ok:false};
+  if(e.ok&&!recado)return '<a class="btn verde" href="jogo-'+p.id+'.html">Jogar<small>Parque já baixado. Já está no parque? É só tocar.</small></a>'+
+    '<button class="btn linha" data-baixar="'+p.id+'">Baixar de novo</button>';
+  return (recado?'<div class="aviso">'+recado+'</div>':'')+
+    '<button class="btn verde" data-baixar="'+p.id+'">'+(recado?'Tentar de novo':'Baixar o parque')+'<small>Cerca de 12 MB. Use o Wi-Fi, se puder.</small></button>'+
+    (recado?'<a class="btn linha" href="jogo-'+p.id+'.html">Jogar sem baixar</a>':'<p class="nota">Baixe antes de sair de casa. No parque é só jogar.</p>');
+}
 function abrirParque(p){
   pararTour();irPara('vMapa');
   var d=km(p);
   abrirFolha('Parque '+p.nome,
     (d!==null&&d<80?'<p class="nota" style="margin:-4px 0 0">'+textoKm(d)+'</p>':'')+avisoComputador()+
-    '<a class="btn verde" href="jogo-'+p.id+'.html">Jogar grátis aqui<small>Aventura no parque</small></a>'+
-    '<button class="btn natal" data-natal>Próximas fases · R$ 9,90<small>Em breve</small></button>'+
-    '<a class="btn linha" href="mapa3d-livre.html">Estou em casa: treinar<small>Treino de mira, de qualquer lugar</small></a>');
-  voarPara(p);falar('Parque '+p.nome+'! Se você já estiver lá, é só tocar em "Jogar grátis aqui".');
+    '<div id="acoesParque" data-parque-aberto="'+p.id+'">'+(TOQUE||true?botoesParque(p):'')+'</div>');
+  voarPara(p);
+  falar(window.MGO_BAIXAR&&MGO_BAIXAR.estado(p.id).ok?'Parque '+p.nome+' pronto! Quando estiver lá, toque em "Jogar".':'Parque '+p.nome+'! Primeiro baixe o parque, depois é só jogar.');
+}
+function mostrarNaFolha(id,html){var a=$('acoesParque');if(a&&a.getAttribute('data-parque-aberto')===id)a.innerHTML=html;}
+function baixarParque(id){
+  var p=PARQUES.filter(function(x){return x.id===id})[0];if(!p||!window.MGO_BAIXAR)return;
+  if(baixando){falar('Espere terminar de baixar o parque.');return;}
+  baixando=id;
+  mostrarNaFolha(id,'<button class="btn verde baixando" disabled><span class="roda"></span> <span id="pctParque">Preparando...</span></button><div class="barraBaixa"><i id="barraParque"></i></div><p class="nota">Deixe esta tela aberta até terminar.</p>');
+  MGO_BAIXAR.iniciar(id,function(pct){var t=$('pctParque'),b=$('barraParque');if(t)t.textContent='Baixando... '+pct+'%';if(b)b.style.width=pct+'%';}).then(function(r){
+    baixando=null;
+    if(r.ok){mostrarNaFolha(id,botoesParque(p));falar('Pronto! O '+p.nome+' está no seu celular. No parque, toque em "Jogar".');}
+    else mostrarNaFolha(id,botoesParque(p,r.motivo==='sem-internet'?'Sem internet agora.':'Não terminou de baixar.'));
+  });
 }
 function escolherParque(){
   pararTour();irPara('vMapa');
   var lista=PARQUES.slice();if(minhaPos)lista.sort(function(a,b){return km(a)-km(b)});
   abrirFolha('Onde você vai jogar?',avisoComputador()+
-    '<div class="grade">'+lista.map(function(p){var d=km(p);return '<a class="btn verde" href="jogo-'+p.id+'.html">'+p.nome+(d!==null&&d<80?'<small>'+textoKm(d)+'</small>':'')+'</a>';}).join('')+'</div>'+
-    '<a class="btn linha" href="mapa3d-livre.html">Estou em casa: treinar</a>');
-  enquadrar(true);falar('O jogo grátis acontece dentro do parque. Qual você escolhe?');
+    '<div class="grade">'+lista.map(function(p){var d=km(p);return '<button class="btn verde" data-escolher="'+p.id+'">'+p.nome+(d!==null&&d<80?'<small>'+textoKm(d)+'</small>':'')+'</button>';}).join('')+'</div>');
+  enquadrar(true);falar('Qual parque você escolhe?');
 }
 function abrirModal(html){$('modal').innerHTML=html;$('fundo').classList.add('on');var b=$('modal').querySelector('button');if(b)b.focus();}
 function fecharModal(){$('fundo').classList.remove('on');}
@@ -406,6 +434,8 @@ document.addEventListener('click',function(ev){
   if(tela){fecharFolha();pararTour();irPara(tela.getAttribute('data-tela'));return;}
   if(t.closest('[data-fechar]')){fecharFolha();enquadrar(true);}
   else if(t.closest('[data-natal]'))missaoNatal();
+  else if(t.closest('[data-baixar]'))baixarParque(t.closest('[data-baixar]').getAttribute('data-baixar'));
+  else if(t.closest('[data-escolher]')){var id=t.closest('[data-escolher]').getAttribute('data-escolher');abrirParque(PARQUES.filter(function(x){return x.id===id})[0]);}
   else if(t.closest('[data-jogar]')){fecharModal();escolherParque();}
   else if(t.closest('[data-fechar-modal]')||t===$('fundo'))fecharModal();
 });
@@ -416,6 +446,7 @@ falar(FALAS[0]);
 criarMapa();
 })();
 </script>
+<script src="baixar.js"></script>
 <script src="conta.js"></script>
 <script src="capa.js"></script>
 </body>
