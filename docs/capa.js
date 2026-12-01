@@ -46,13 +46,18 @@
 
 
   /* enquadra a cena: Mineu e Donzito (que vao ate ~91% da altura) nunca ficam atras dos botoes */
-  var palco = capa.querySelector('.c-palco'), PORTAL = { y: 0.40, raio: 0.28 }, cena = { h: 0, w: 0 };
+  var palco = capa.querySelector('.c-palco'), PORTAL = { x: 0.5, y: 0.40, raio: 0.28 }, cena = { h: 0, w: 0 };
+  var PORTAL_EM_PE = { x: 0.5, y: 0.40, raio: 0.28 }, PORTAL_DE_LADO = { x: 0.508, y: 0.37, raio: 0.125 };
   function enquadrar() {
     var vw = capa.clientWidth, vh = capa.clientHeight, largo = vw / vh > 0.75;
-    var h = largo ? vh : Math.min(Math.max(vw * 1.7708, vh), (vh - 168) / 0.91);
-    cena.h = h; cena.w = h * 0.5647;
-    palco.style.height = h + 'px'; palco.style.width = cena.w + 'px';
-    capa.classList.toggle('c-estreito', cena.w < vw - 2);
+    var h, w;
+    if (largo) { // computador / celular deitado: imagem horizontal (1920 x 1080) cobrindo a tela toda
+      h = Math.max(vh, vw * 9 / 16); w = h * 16 / 9; PORTAL = PORTAL_DE_LADO;
+    } else { h = Math.min(Math.max(vw * 1.7708, vh), (vh - 168) / 0.91); w = h * 0.5647; PORTAL = PORTAL_EM_PE; }
+    cena.h = h; cena.w = w;
+    palco.style.height = h + 'px'; palco.style.width = w + 'px';
+    capa.classList.toggle('c-largo', largo);
+    capa.classList.toggle('c-estreito', !largo && w < vw - 2);
   }
   enquadrar();
   var parado = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -84,7 +89,7 @@
       capa.style.setProperty('--px', px.toFixed(4)); capa.style.setProperty('--py', py.toFixed(4));
     }
     g.clearRect(0, 0, L, A);
-    var cx = L / 2 + px * -14, cy = cena.h * PORTAL.y + py * -10, raio = cena.w * PORTAL.raio;
+    var cx = L / 2 + (PORTAL.x - 0.5) * cena.w + px * -14, cy = (cena.h > A ? A / 2 + (PORTAL.y - 0.5) * cena.h : cena.h * PORTAL.y) + py * -10, raio = cena.w * PORTAL.raio;
     g.fillStyle = '#fff';
     neve.forEach(function (n, i) {
       n.dy += n.vy * dt; n.dx += Math.sin(t / 900 + n.f) * 5 * dt;
