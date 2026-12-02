@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <!-- granito: ruido fino + relevo por luz difusa; as bordas repetem sem emenda (stitchTiles) -->
+    <filter id="g" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.011 0.014" numOctaves="5" seed="7" stitchTiles="stitch" result="grosso"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.38" numOctaves="2" seed="3" stitchTiles="stitch" result="grao"/>
+      <feComposite in="grosso" in2="grao" operator="arithmetic" k1="0" k2="0.82" k3="0.18" k4="0" result="mistura"/>
+      <feDiffuseLighting in="mistura" surfaceScale="3.4" diffuseConstant="1.15" lighting-color="#a79a86" result="luz">
+        <feDistantLight azimuth="235" elevation="52"/>
+      </feDiffuseLighting>
+      <!-- esverdeado nos baixos (musgo) -->
+      <feColorMatrix in="mistura" type="matrix" values="0 0 0 0 0.20  0 0 0 0 0.30  0 0 0 0 0.10  1.6 0 0 0 -0.55" result="musgo"/>
+      <feComposite in="musgo" in2="luz" operator="over" result="comMusgo"/>
+      <feComposite in="comMusgo" in2="luz" operator="arithmetic" k1="0" k2="0.62" k3="0.55" k4="0"/>
+    </filter>
+  </defs>
+  <rect width="512" height="512" filter="url(#g)"/>
+</svg>

@@ -70,14 +70,14 @@
 @media(pointer:fine) and (min-width:1100px){.c-largo .c-qr{display:flex}}
 #capa.c-fundo .c-qr{display:none!important}
 
-/* ===== computador: cabecalho fixo com logo e menu; a imagem ocupa o espaco que sobra (as bordas se misturam com o fundo desfocado) ===== */
+/* ===== computador: cabecalho fixo com logo e menu, em pedra escura; a imagem ocupa o espaco que sobra e as laterais sao da mesma pedra (tudo uma peca so) ===== */
 :root{--hdr:76px}
 .c-barra{display:none}
-.c-largo .c-barra{display:block;position:absolute;left:0;right:0;top:0;height:var(--hdr);z-index:2;pointer-events:none;background:linear-gradient(#fffaec,#f3dba5);border-bottom:3px solid #c98f3f;box-shadow:0 5px 16px rgba(0,0,0,.5)}
-#capa.c-largo .c-borrado{display:block;background-image:url(capa-fundo-desktop.jpg);filter:blur(22px) brightness(.78)}
+.c-largo .c-barra{display:block;position:absolute;left:0;right:0;top:0;height:var(--hdr);z-index:2;pointer-events:none;background:linear-gradient(rgba(30,20,10,.55),rgba(20,13,6,.78)),url(pedra.svg) 0 0/384px;border-bottom:3px solid #8a5a22;box-shadow:0 6px 18px rgba(0,0,0,.6)}
+#capa.c-largo .c-borrado{display:block;inset:0;filter:none;background:radial-gradient(ellipse at 50% 38%,rgba(20,13,6,.35),rgba(14,9,4,.82) 100%),url(pedra.svg) 0 0/384px}
 #capa.c-largo.c-lados .c-palco{-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent),linear-gradient(#000 88%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent),linear-gradient(#000 88%,transparent);mask-composite:intersect}
 #capa.c-largo .c-topo{left:clamp(20px,3vw,48px);right:auto;top:0;height:var(--hdr);display:flex;align-items:center;gap:18px;text-align:left}
-#capa.c-largo .c-logo{filter:none}
-#capa.c-largo .c-logo img{height:56px}
-#capa.c-largo .c-frase,#capa.c-largo.c-fundo .c-frase{display:block;margin:0;font-size:clamp(20px,1.7vw,26px);color:#7a4a17;text-shadow:0 1px 0 rgba(255,255,255,.7)}
+#capa.c-largo .c-logo{filter:drop-shadow(0 0 1.5px #fff6dc) drop-shadow(0 0 1.5px #fff6dc) drop-shadow(0 0 5px rgba(255,236,190,.55))}
+#capa.c-largo .c-logo img{height:54px}
+#capa.c-largo .c-frase,#capa.c-largo.c-fundo .c-frase{display:block;margin:0;font-size:clamp(20px,1.7vw,26px);color:#ffe9b0;text-shadow:0 2px 0 #3a210a,0 0 10px rgba(0,0,0,.6)}
 @media(max-width:900px){#capa.c-largo .c-frase,#capa.c-largo.c-fundo .c-frase{display:none}}
