@@ -1482,7 +1482,7 @@ if (DADOS.livre && MUSICA_NO_JOGO) {
   function mostrarRegistro() {
     var rg = lerRegistro();
     if (rg) { var d = new Date(rg.t); msg.textContent = '✓ Parque baixado em ' + d.getDate() + '/' + (d.getMonth() + 1) + ' (' + rg.mb + ' MB). Pode jogar sem internet.'; btn.textContent = '⬇ Baixar de novo (atualizar)'; }
-    else msg.textContent = 'Baixe com internet (de preferência no Wi-Fi) antes de ir pro parque.';
+    else msg.textContent = 'Baixe com internet antes de ir pro parque.';
   }
   mostrarRegistro();
   function tile(lat, lng, z) { var n = Math.pow(2, z), s = Math.sin(lat * Math.PI / 180); return [Math.floor((lng + 180) / 360 * n), Math.floor((0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n)]; }
