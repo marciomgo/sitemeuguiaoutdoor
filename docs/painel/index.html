@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Painel da pesquisa — Multiverso MGO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap">
+<style>
+:root{--fundo:#2a1a0c;--painel:#fff8e6;--borda:#c98f3f;--texto:#4a2c14;--suave:#8a6a3a;--ouro:#ffb62e;--verde:#4f9a2c;--vermelho:#c4472a;--azul:#2d7bb5}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fundo);color:var(--texto);font-family:'Fredoka','Trebuchet MS',system-ui,sans-serif;font-size:16px;line-height:1.35}
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 18px;background:#1c1007;color:#fff4cf;border-bottom:3px solid var(--borda)}
+header h1{margin:0;font-size:20px;font-weight:600;flex:1;min-width:200px}
+.vivo{display:flex;align-items:center;gap:8px;font-size:14px;color:#ffe9b0}
+.ponto{width:11px;height:11px;border-radius:50%;background:#777}
+.ponto.on{background:#5fd35f;animation:pulsa 1.6s infinite}
+.ponto.erro{background:var(--vermelho)}
+@keyframes pulsa{50%{box-shadow:0 0 0 7px rgba(95,211,95,0)}0%{box-shadow:0 0 0 0 rgba(95,211,95,.6)}}
+main{max-width:1100px;margin:0 auto;padding:16px 14px 60px;display:grid;gap:14px}
+.entrar{max-width:380px;margin:60px auto;background:var(--painel);border:3px solid var(--borda);border-radius:18px;padding:22px;display:grid;gap:12px}
+.entrar h2{margin:0;font-size:22px}
+.entrar p{margin:0;color:var(--suave);font-size:14px}
+input,button{font:inherit}
+input[type=password]{padding:11px 12px;border:2px solid var(--borda);border-radius:12px;background:#fff;color:var(--texto);font-size:17px}
+button.bt{padding:11px 16px;border:0;border-radius:12px;background:linear-gradient(#ffe98a,#ffb62e 55%,#f08a14);color:#5a2a05;font-weight:600;cursor:pointer;box-shadow:0 4px 0 #8c4a08}
+button.bt:active{transform:translateY(3px);box-shadow:0 1px 0 #8c4a08}
+.msg{min-height:20px;font-size:14px;color:var(--vermelho)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.tile{background:var(--painel);border:2px solid var(--borda);border-radius:14px;padding:12px 14px}
+.tile b{display:block;font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums}
+.tile span{font-size:13px;color:var(--suave)}
+.dupla{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.cartao{background:var(--painel);border:2px solid var(--borda);border-radius:16px;padding:14px 16px;overflow-x:auto}
+.cartao h3{margin:0 0 10px;font-size:16px}
+.barra{display:grid;grid-template-columns:104px 1fr 34px;align-items:center;gap:8px;margin:6px 0;font-size:14px}
+.barra i{display:block;height:12px;border-radius:7px;background:#ead9b0;overflow:hidden}
+.barra i u{display:block;height:100%;background:var(--ouro);border-radius:7px;text-decoration:none}
+.barra em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{text-align:left;font-weight:600;color:var(--suave);font-size:12px;letter-spacing:.4px;text-transform:uppercase;padding:4px 8px 6px}
+td{padding:6px 8px;border-top:1px solid #ead9b0;font-variant-numeric:tabular-nums}
+.feed{display:grid;gap:8px}
+.item{background:#fffdf3;border:2px solid #e8c77f;border-radius:14px;padding:10px 12px;display:grid;gap:5px}
+.item.nova{animation:nova 3s ease-out}
+@keyframes nova{0%{background:#ffe9a8;border-color:var(--ouro)}100%{background:#fffdf3}}
+.l1{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.l1 .quando{margin-left:auto;font-size:13px;color:var(--suave)}
+.chip{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600;background:#eadcc0;color:var(--texto)}
+.chip.concluiu{background:#d3efbc;color:#2c5a12}
+.chip.desistiu{background:#f9cfc2;color:#8a2c17}
+.chip.em-andamento{background:#cfe4f3;color:#1c4f75}
+.chip.prob{background:#f4e3b8}
+.carinhas{font-size:20px;letter-spacing:2px}
+.coment{font-style:italic}
+.tec{font-size:12px;color:var(--suave)}
+.vazio{padding:22px;text-align:center;color:var(--suave)}
+.oculto{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <h1>Painel da pesquisa · Multiverso MGO</h1>
+  <div class="vivo"><span class="ponto" id="ponto"></span><span id="status">aguardando senha</span></div>
+  <button class="bt oculto" id="sair" type="button" style="padding:6px 12px;font-size:14px">Sair</button>
+</header>
+<main>
+  <section class="entrar" id="telaSenha">
+    <h2>Só para o Márcio</h2>
+    <p>Digite a senha do painel. Ela fica guardada só neste aparelho.</p>
+    <input type="password" id="senha" autocomplete="current-password" placeholder="Senha do painel">
+    <button class="bt" id="entrar" type="button">Entrar</button>
+    <div class="msg" id="msgSenha"></div>
+  </section>
+  <section id="painel" class="oculto">
+    <div class="tiles" id="tiles"></div>
+    <div class="dupla" style="margin-top:14px">
+      <div class="cartao" id="cGostou"></div>
+      <div class="cartao" id="cDific"></div>
+      <div class="cartao" id="cProb"></div>
+      <div class="cartao" id="cTec"></div>
+    </div>
+    <div class="cartao" style="margin-top:14px"><h3>Por parque</h3><div id="parques"></div></div>
+    <h3 style="color:#fff4cf;margin:18px 4px 8px">Partidas, da mais recente para a mais antiga</h3>
+    <div class="feed" id="feed"></div>
+  </section>
+</main>
+<script>
+(function () {
+  'use strict';
+  var URL_API = 'https://www.meuguiaoutdoor.com.br/_functions/painelPesquisa', CHAVE = 'mgo-painel-senha', INTERVALO = 10000;
+  var senha = '', temporizador = null, vistos = null;
+  var $ = function (id) { return document.getElementById(id); };
+  var PROB = { travou: 'O jogo travou', mapa: 'O mapa demorou', monstros: 'Não achei os monstros', gps: 'O GPS errou', botoes: 'Os botões', nada: 'Nada, foi tudo bem' };
+  var CARA_G = { 1: '😞 Não', 2: '😐 Mais ou menos', 3: '😍 Sim!' }, CARA_D = { 1: '😴 Fácil', 2: '🙂 Médio', 3: '😰 Difícil' };
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function media(l) { var v = l.filter(function (x) { return typeof x === 'number'; }); return v.length ? v.reduce(function (a, b) { return a + b; }, 0) / v.length : null; }
+  function mediana(l) { var v = l.filter(function (x) { return typeof x === 'number'; }).sort(function (a, b) { return a - b; }); return v.length ? v[Math.floor(v.length / 2)] : null; }
+  function f1(n) { return n == null ? '—' : (Math.round(n * 10) / 10).toString().replace('.', ','); }
+  function pct(a, b) { return b ? Math.round(a / b * 100) + '%' : '—'; }
+  function atras(d) {
+    var s = Math.max(0, (Date.now() - new Date(d).getTime()) / 1000);
+    if (s < 60) return 'agora há pouco'; if (s < 3600) return 'há ' + Math.floor(s / 60) + ' min';
+    if (s < 86400) return 'há ' + Math.floor(s / 3600) + ' h'; return 'há ' + Math.floor(s / 86400) + ' d';
+  }
+  function dur(s) { if (typeof s !== 'number') return '—'; var m = Math.floor(s / 60); return m + ' min ' + Math.round(s % 60) + ' s'; }
+  function aparelho(ua) {
+    ua = String(ua || ''); var m;
+    if ((m = ua.match(/iPhone|iPad/))) return m[0] + ' (iOS)';
+    if ((m = ua.match(/Android[^;]*;\s*([^;)]+)/))) return m[1].trim() + ' (Android)';
+    if (/Windows/.test(ua)) return 'Windows'; if (/Macintosh/.test(ua)) return 'Mac'; return ua.slice(0, 30) || '—';
+  }
+  function barras(el, titulo, rotulos, valores, total) {
+    var h = '<h3>' + titulo + '</h3>';
+    rotulos.forEach(function (r, i) { var n = valores[i] || 0; h += '<div class="barra"><span>' + esc(r) + '</span><i><u style="width:' + (total ? n / total * 100 : 0) + '%"></u></i><em>' + n + '</em></div>'; });
+    el.innerHTML = h;
+  }
+
+  function desenhar(d) {
+    var it = d.itens || [], n = it.length;
+    var conc = it.filter(function (x) { return x.resultado === 'concluiu'; }).length, desis = it.filter(function (x) { return x.resultado === 'desistiu'; }).length;
+    var andam = n - conc - desis, resp = it.filter(function (x) { return x.gostou != null; });
+    var gost = resp.filter(function (x) { return x.gostou === 3; }).length, denovo = resp.filter(function (x) { return x.jogariaDeNovo === true; }).length;
+    $('tiles').innerHTML =
+      '<div class="tile"><b>' + d.total + '</b><span>partidas no total</span></div>' +
+      '<div class="tile"><b>' + conc + '</b><span>concluíram</span></div>' +
+      '<div class="tile"><b>' + desis + '</b><span>desistiram</span></div>' +
+      '<div class="tile"><b>' + andam + '</b><span>sem terminar / em andamento</span></div>' +
+      '<div class="tile"><b>' + resp.length + '</b><span>responderam a pesquisa</span></div>' +
+      '<div class="tile"><b>' + pct(gost, resp.length) + '</b><span>gostaram muito (😍)</span></div>' +
+      '<div class="tile"><b>' + pct(denovo, resp.length) + '</b><span>jogariam de novo</span></div>';
+    barras($('cGostou'), 'Gostou do jogo?', [CARA_G[1], CARA_G[2], CARA_G[3]], [1, 2, 3].map(function (k) { return resp.filter(function (x) { return x.gostou === k; }).length; }), resp.length);
+    barras($('cDific'), 'Foi fácil ou difícil?', [CARA_D[1], CARA_D[2], CARA_D[3]], [1, 2, 3].map(function (k) { return resp.filter(function (x) { return x.dificuldade === k; }).length; }), resp.length);
+    var chaves = Object.keys(PROB);
+    barras($('cProb'), 'Algo atrapalhou? (pode marcar mais de um)', chaves.map(function (k) { return PROB[k]; }), chaves.map(function (k) { return resp.filter(function (x) { return String(x.problemas || '').split(',').indexOf(k) >= 0; }).length; }), resp.length);
+    $('cTec').innerHTML = '<h3>Dados técnicos (medianas)</h3><table>' +
+      '<tr><td>Quadros por segundo</td><td>' + f1(mediana(it.map(function (x) { return x.fpsMedio; }))) + '</td></tr>' +
+      '<tr><td>Pior 5% dos quadros</td><td>' + f1(mediana(it.map(function (x) { return x.fpsPior5; }))) + '</td></tr>' +
+      '<tr><td>Precisão do GPS (m)</td><td>' + f1(mediana(it.map(function (x) { return x.gpsPrecisao; }))) + '</td></tr>' +
+      '<tr><td>Duração da partida</td><td>' + dur(mediana(it.map(function (x) { return x.duracaoS; }))) + '</td></tr>' +
+      '<tr><td>Baixaram o parque antes</td><td>' + pct(it.filter(function (x) { return x.pacoteBaixado; }).length, n) + '</td></tr>' +
+      '<tr><td>Jogaram sem o pacote</td><td>' + pct(it.filter(function (x) { return x.jogouSemPacote; }).length, n) + '</td></tr>' +
+      '<tr><td>Partidas com erro</td><td>' + pct(it.filter(function (x) { return x.erros > 0; }).length, n) + '</td></tr></table>';
+
+    var por = {}; it.forEach(function (x) { var k = x.parque || '(sem nome)'; (por[k] = por[k] || []).push(x); });
+    var linhas = Object.keys(por).sort(function (a, b) { return por[b].length - por[a].length; }).map(function (k) {
+      var l = por[k], r = l.filter(function (x) { return x.gostou != null; });
+      return '<tr><td>' + esc(k) + '</td><td>' + l.length + '</td><td>' + l.filter(function (x) { return x.resultado === 'concluiu'; }).length + '</td><td>' + r.length + '</td><td>' + f1(media(r.map(function (x) { return x.gostou; }))) + '</td><td>' + f1(media(r.map(function (x) { return x.dificuldade; }))) + '</td><td>' + f1(mediana(l.map(function (x) { return x.gpsPrecisao; }))) + '</td></tr>';
+    }).join('');
+    $('parques').innerHTML = '<table><tr><th>Parque</th><th>Partidas</th><th>Concluíram</th><th>Respostas</th><th>Gostou (1–3)</th><th>Dificuldade (1–3)</th><th>GPS (m)</th></tr>' + (linhas || '<tr><td colspan="7" class="vazio">Ainda sem partidas.</td></tr>') + '</table>';
+
+    var primeiro = vistos === null, novoVistos = {};
+    $('feed').innerHTML = it.length ? it.map(function (x) {
+      novoVistos[x.partidaId + '|' + x.resultado + '|' + (x.gostou == null ? '' : 'r')] = 1;
+      var nova = !primeiro && !vistos[x.partidaId + '|' + x.resultado + '|' + (x.gostou == null ? '' : 'r')];
+      var probs = String(x.problemas || '').split(',').filter(Boolean).map(function (p) { return '<span class="chip prob">' + esc(PROB[p] || p) + '</span>'; }).join(' ');
+      return '<div class="item' + (nova ? ' nova' : '') + '"><div class="l1"><b>' + esc(x.parque || '(sem nome)') + '</b><span class="chip ' + esc(x.resultado) + '">' + esc(x.resultado === 'concluiu' ? 'concluiu' : x.resultado === 'desistiu' ? 'desistiu' : 'em andamento') + '</span>' +
+        (x.gostou != null ? '<span class="carinhas" title="gostou / dificuldade / de novo">' + esc((CARA_G[x.gostou] || '').split(' ')[0]) + ' ' + esc((CARA_D[x.dificuldade] || '').split(' ')[0]) + ' ' + (x.jogariaDeNovo ? '👍' : '👎') + '</span>' : '<span class="tec">ainda sem resposta</span>') +
+        '<span class="quando">' + atras(x.recebidoEm) + '</span></div>' +
+        (probs ? '<div>' + probs + '</div>' : '') + (x.comentario ? '<div class="coment">“' + esc(x.comentario) + '”</div>' : '') +
+        '<div class="tec">' + esc(aparelho(x.aparelho)) + ' · tela ' + esc(x.tela || '—') + ' · ' + esc(x.rede || '—') + ' · ' + f1(x.fpsMedio) + ' fps · GPS ±' + f1(x.gpsPrecisao) + ' m · ' + dur(x.duracaoS) + (x.erros ? ' · ' + x.erros + ' erro(s)' : '') + (x.pacoteBaixado ? ' · pacote ok' : '') + '</div></div>';
+    }).join('') : '<div class="vazio">Nenhuma partida ainda. Quando alguém jogar, aparece aqui sozinho.</div>';
+    vistos = novoVistos;
+  }
+
+  function status(txt, estado) { $('status').textContent = txt; $('ponto').className = 'ponto ' + (estado || ''); }
+  function buscar() {
+    return fetch(URL_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify({ senha: senha, limite: 300 }) })
+      .then(function (r) { return r.json().then(function (j) { return { s: r.status, j: j }; }); })
+      .then(function (x) {
+        if (x.s === 401) { sair(); $('msgSenha').textContent = 'Senha errada.'; return; }
+        if (x.s === 503) { sair(); $('msgSenha').textContent = 'A senha do painel ainda não foi criada no Wix (segredo PAINEL_SENHA).'; return; }
+        if (x.s !== 200) throw new Error('http ' + x.s);
+        mostrarPainel(); desenhar(x.j);
+        status('ao vivo · atualizado às ' + new Date().toLocaleTimeString('pt-BR'), 'on');
+      })
+      .catch(function () { status('sem conexão com o servidor — tentando de novo', 'erro'); });
+  }
+  function mostrarPainel() { $('telaSenha').classList.add('oculto'); $('painel').classList.remove('oculto'); $('sair').classList.remove('oculto'); }
+  function comecar() { clearInterval(temporizador); buscar(); temporizador = setInterval(function () { if (!document.hidden) buscar(); }, INTERVALO); }
+  function sair() { clearInterval(temporizador); try { localStorage.removeItem(CHAVE); } catch (e) {} senha = ''; vistos = null; $('painel').classList.add('oculto'); $('sair').classList.add('oculto'); $('telaSenha').classList.remove('oculto'); status('aguardando senha', ''); }
+  function entrar() { senha = $('senha').value; if (!senha) return; $('msgSenha').textContent = ''; try { localStorage.setItem(CHAVE, senha); } catch (e) {} comecar(); }
+  $('entrar').onclick = entrar; $('sair').onclick = sair;
+  $('senha').addEventListener('keydown', function (e) { if (e.key === 'Enter') entrar(); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && senha) buscar(); });
+  try { senha = localStorage.getItem(CHAVE) || ''; } catch (e) {}
+  if (senha) comecar();
+})();
+</script>
+</body>
+</html>

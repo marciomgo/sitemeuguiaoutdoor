@@ -23,7 +23,8 @@
       '<nav class="c-botoes">' +
         '<button type="button" class="c-jogar" data-c="jogar"><b>Teste grátis</b><small>Sem cadastro</small></button>' +
         (document.body.classList.contains('so-gratis') ? '' : '<div class="c-linha"><button type="button" class="c-menor" data-c="conta">Entrar</button></div>') +
-      '</nav>';
+      '</nav>' +
+      '<div class="c-qr"><img src="qr-jogo.svg" alt="QR Code do Multiverso MGO" width="112" height="112"><p><b>Jogue no celular</b><small>Aponte a câmera para abrir o jogo</small></p></div>';
     document.body.insertBefore(capa, document.body.firstChild);
     palco = capa.querySelector('.c-palco'); cv = capa.querySelector('.c-particulas'); g = cv.getContext('2d');
     parado = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
