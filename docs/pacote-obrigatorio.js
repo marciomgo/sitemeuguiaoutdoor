@@ -17,7 +17,7 @@
   function dataDe(rg) { var d = new Date(rg.t); return d.getDate() + '/' + (d.getMonth() + 1); }
 
   var MOTIVOS = {
-    'nao-baixado': 'Antes de jogar, baixe o parque (cerca de ' + ESTIMATIVA_MB + ' MB). Use o Wi-Fi, se puder.',
+    'nao-baixado': 'Antes de jogar, baixe o parque (cerca de ' + ESTIMATIVA_MB + ' MB).',
     'antigo': 'O parque baixado está velho. Baixe de novo antes de jogar.',
     'mapa-apagado': 'O celular apagou o mapa baixado. Baixe de novo antes de jogar.',
     'arquivos-apagados': 'O celular apagou parte do jogo baixado. Baixe de novo antes de jogar.',
