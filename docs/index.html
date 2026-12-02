@@ -208,6 +208,7 @@ body.so-gratis .op.gratis .foto{height:92px}
 <aside class="folha" id="folha" aria-live="polite"></aside>
 <div class="fundo" id="fundo"><div class="modal" id="modal" role="dialog" aria-modal="true"></div></div>
 
+<script src="perimetros.js"></script>
 <script>
 (function(){
 'use strict';
@@ -303,21 +304,26 @@ function criarMapa(){
           {id:'l-road-big',type:'line',source:'omt','source-layer':'transportation',filter:['in',['get','class'],['literal',['motorway','trunk','primary']]],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#f2a03a','line-width':['interpolate',['linear'],['zoom'],8,1.2,14,6]}},
           {id:'l-road-mid',type:'line',source:'omt','source-layer':'transportation',minzoom:10,filter:['in',['get','class'],['literal',['secondary','tertiary']]],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#fff0c8','line-width':['interpolate',['linear'],['zoom'],10,.8,14,4]}},
           {id:'l-road-small',type:'line',source:'omt','source-layer':'transportation',minzoom:12,filter:['in',['get','class'],['literal',['minor','service']]],layout:{'line-cap':'round'},paint:{'line-color':'#fff8e0','line-width':['interpolate',['linear'],['zoom'],12,.5,16,3]}},
-          {id:'l-trail',type:'line',source:'omt','source-layer':'transportation',minzoom:13,filter:['in',['get','class'],['literal',['path','track']]],layout:{'line-cap':'round'},paint:{'line-color':'#b5551d','line-width':['interpolate',['linear'],['zoom'],13,1,16,2.6],'line-dasharray':[1.5,1.5]}},
-          {id:'l-build',type:'fill-extrusion',source:'omt','source-layer':'building',minzoom:14,paint:{'fill-extrusion-color':'#e6bf86','fill-extrusion-height':['coalesce',['get','render_height'],6],'fill-extrusion-base':0,'fill-extrusion-opacity':.9}},
           {id:'l-place',type:'symbol',source:'omt','source-layer':'place',filter:['in',['get','class'],['literal',['city','town','suburb','neighbourhood']]],minzoom:8,layout:{'text-field':['coalesce',['get','name:latin'],['get','name']],'text-font':['Noto Sans Bold'],'text-size':9,'text-transform':'uppercase','text-letter-spacing':.08,'text-max-width':8},paint:{'text-color':'#6b3d14','text-halo-color':'#fff3d0','text-halo-width':2}}
         ],
         terrain:{source:'dem',exaggeration:1.7}}});
   }catch(e){return semMapa();}
   MAPA.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'bottom-right');
   MAPA.on('dragstart',pararTour);
-  MAPA.once('load',function(){enquadrar()});
+  MAPA.once('load',function(){contornos();enquadrar()});
   PARQUES.forEach(function(p){
     var el=document.createElement('div');el.className='lado-'+p.lado;
     el.innerHTML='<button class="pq" aria-label="Parque '+p.nome+'"><i>🌳</i></button><span class="pqNome">'+p.nome+'</span>';
     el.addEventListener('click',function(ev){ev.stopPropagation();abrirParque(p);});
     new maplibregl.Marker({element:el,anchor:'center'}).setLngLat([p.lng,p.lat]).addTo(MAPA);
   });
+}
+function contornos(){ /* contorno amarelo de cada parque, igual ao do jogo */
+  try{var P=window.MGO_PERIMETROS||{};
+    MAPA.addSource('peri',{type:'geojson',data:{type:'FeatureCollection',features:Object.keys(P).map(function(k){return{type:'Feature',properties:{id:k},geometry:{type:'Polygon',coordinates:[P[k]]}};})}});
+    MAPA.addLayer({id:'peri-sombra',type:'line',source:'peri',layout:{'line-join':'round'},paint:{'line-color':'#5a3410','line-opacity':.5,'line-width':['interpolate',['linear'],['zoom'],11,3,16,7]}},'l-place');
+    MAPA.addLayer({id:'peri-linha',type:'line',source:'peri',layout:{'line-join':'round'},paint:{'line-color':'#ffd23f','line-width':['interpolate',['linear'],['zoom'],11,1.6,16,3.6]}},'l-place');
+  }catch(e){}
 }
 /* sem 3D no aparelho: o menu continua funcionando pelos botoes */
 function semMapa(){MAPA=null;document.querySelector('.mapaBox').innerHTML='<p class="nota" style="padding:20px;text-align:center">Não consegui abrir o mapa 3D neste aparelho. Toque em "Jogar agora" para escolher o parque.</p>';}
