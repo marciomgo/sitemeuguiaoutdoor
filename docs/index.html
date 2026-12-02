@@ -184,7 +184,7 @@ body.so-gratis .op.gratis .foto{height:92px}
   <section class="tela" id="vComo">
     <div class="rolagem"><div>
       <h2>Como Jogar</h2>
-      <div class="passo"><b>1</b><div><h4>Escolha um parque e baixe</h4><p>Toque num dos 5 parques no mapa e em <b>Baixar o parque</b>, de preferência no Wi-Fi (cerca de 12 MB).</p></div></div>
+      <div class="passo"><b>1</b><div><h4>Escolha um parque e baixe</h4><p>Toque num dos 5 parques no mapa e em <b>Baixar o parque</b> (cerca de 12 MB).</p></div></div>
       <div class="passo"><b>2</b><div><h4>No parque, toque em Jogar</h4><p>Ative o GPS e a bússola. A largada pode ser em qualquer lugar do parque.</p></div></div>
       <div class="passo"><b>3</b><div><h4>Atravesse o portal</h4><p>Siga a linha, resolva os enigmas e abra o baú. No fim, conte o que achou.</p></div></div>
       <div class="caixa"><h4>Segurança em primeiro lugar</h4><p>Criança sempre acompanhada de um adulto. Olhe por onde anda e não atravesse ruas olhando para a tela. Se um ponto parecer perigoso, não vá.</p></div>
@@ -371,7 +371,7 @@ function botoesParque(p,recado){
   if(e.ok&&!recado)return '<a class="btn verde" href="jogo-'+p.id+'.html">Jogar<small>Parque já baixado. Já está no parque? É só tocar.</small></a>'+
     '<button class="btn linha" data-baixar="'+p.id+'">Baixar de novo</button>';
   return (recado?'<div class="aviso">'+recado+'</div>':'')+
-    '<button class="btn verde" data-baixar="'+p.id+'">'+(recado?'Tentar de novo':'Baixar o parque')+'<small>Cerca de 12 MB. Use o Wi-Fi, se puder.</small></button>'+
+    '<button class="btn verde" data-baixar="'+p.id+'">'+(recado?'Tentar de novo':'Baixar o parque')+'<small>Cerca de 12 MB</small></button>'+
     (recado?'<a class="btn linha" href="jogo-'+p.id+'.html">Jogar sem baixar</a>':'<p class="nota">Baixe antes de sair de casa. No parque é só jogar.</p>');
 }
 function abrirParque(p){
