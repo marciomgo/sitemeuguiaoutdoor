@@ -325,7 +325,7 @@ function semMapa(){MAPA=null;document.querySelector('.mapaBox').innerHTML='<p cl
 function voarPara(p,lento){
   if(!MAPA)return;
   var celular=window.innerWidth<760;
-  MAPA.flyTo({center:[p.lng,p.lat],zoom:15,pitch:64,bearing:(MAPA.getBearing()+130)%360-180,duration:lento?3500:2200,padding:{top:0,left:0,right:celular?0:380,bottom:celular?Math.min(360,MAPA.getContainer().clientHeight*.55):0},essential:true});
+  MAPA.flyTo({center:[p.lng,p.lat],zoom:16,pitch:64,bearing:(MAPA.getBearing()+130)%360-180,duration:lento?3500:2200,padding:{top:0,left:0,right:celular?0:380,bottom:celular?Math.round(Math.min(210,MAPA.getContainer().clientHeight*.36)):0},essential:true});
 }
 function pararTour(){tourOn=false;clearTimeout(tourT);var b=$('bTour');if(b){b.classList.remove('on');b.textContent='Tour 3D';}}
 function tour(){
