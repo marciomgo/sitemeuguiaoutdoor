@@ -371,8 +371,7 @@ function fecharFolha(){
 var baixando=null; /* id do parque sendo baixado */
 function botoesParque(p,recado){
   var e=window.MGO_BAIXAR?MGO_BAIXAR.estado(p.id):{ok:false};
-  if(e.ok&&!recado)return '<a class="btn jogar" href="jogo-'+p.id+'.html">Jogar<small>Parque já baixado. Já está no parque? É só tocar.</small></a>'+
-    '<button class="btn linha" data-baixar="'+p.id+'">Baixar de novo</button>';
+  if(e.ok&&!recado)return '<a class="btn jogar" href="jogo-'+p.id+'.html">Jogar<small>Parque já baixado. Já está no parque? É só tocar.</small></a>';
   return (recado?'<div class="aviso">'+recado+'</div>':'')+
     '<button class="btn verde" data-baixar="'+p.id+'">'+(recado?'Tentar de novo':'Baixar o parque')+'<small>Cerca de 12 MB</small></button>'+
     (recado?'<a class="btn linha" href="jogo-'+p.id+'.html">Jogar sem baixar</a>':'<p class="nota">Baixe antes de sair de casa. No parque é só jogar.</p>');
