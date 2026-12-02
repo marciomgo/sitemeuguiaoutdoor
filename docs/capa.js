@@ -18,6 +18,7 @@
       '<div class="c-palco"><div class="c-fundo"></div><div class="c-brilho"></div></div>' +
       '<canvas class="c-particulas" aria-hidden="true"></canvas>' +
       '<div class="c-sombra"></div>' +
+      '<div class="c-barra"></div>' +
       '<header class="c-topo"><div class="c-logo" data-ir="inicio"><img class="c-frente" src="logo-multiverso-mgo.png" alt="Multiverso MGO"></div>' +
         '<p class="c-frase">Aventuras no Parque</p></header>' +
       '<nav class="c-botoes">' +
@@ -48,13 +49,15 @@
   /* enquadra a cena: Mineu e Donzito nunca ficam atras dos botoes */
   function enquadrar() {
     var vw = capa.clientWidth, vh = capa.clientHeight, largo = vw / vh > 0.75, h, w;
-    if (largo) { // computador / celular deitado: imagem horizontal; sobe o suficiente para o botao ficar logo abaixo do Mineu e do Donzito
-      h = Math.max(vw * 9 / 16, vh * 0.92); w = h * 16 / 9; PORTAL = PORTAL_DE_LADO;
-      var pes = vh - 100 - 0.935 * h; /* pes dos personagens a 93,5% da imagem; o botao fica logo abaixo. Se a tela for do formato da imagem, nao deixa o topo do portal sumir (no maximo 5%) */
-      cena.topo = Math.min(0, h <= vh * 1.02 ? Math.max(pes, -0.05 * h) : pes);
+    if (largo) { // computador: cabecalho fixo (logo + menu) e a imagem no espaco que sobra, com os pes dos personagens logo acima do botao
+      var HDR = 76, util = vh - 90 - HDR; // 90 = altura do botao + folga embaixo
+      w = Math.min(vw, Math.max(util / 0.935 * 16 / 9, vw * 0.82)); h = w * 9 / 16; PORTAL = PORTAL_DE_LADO;
+      cena.topo = HDR + Math.min(0, util - 0.935 * h);
+      capa.classList.toggle('c-lados', w < vw - 2);
     } else { // celular em pe: a imagem sempre cobre a largura toda; se a tela for curta, sobe um pouco (sem esconder o portal sob o logo)
       h = Math.max(vw * 1.7708, Math.min(Math.max(vw * 1.7708, vh), (vh - 168) / 0.91)); w = h * 0.5647; PORTAL = PORTAL_EM_PE;
       cena.topo = Math.min(0, Math.max(vh - 168 - 0.91 * h, -(0.177 * h - 100)));
+      capa.classList.remove('c-lados');
     }
     palco.style.top = cena.topo + 'px';
     cena.h = h; cena.w = w;
