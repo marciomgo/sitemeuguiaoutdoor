@@ -6,8 +6,8 @@
   var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'capa.css'; document.head.appendChild(css);
   var capa = null, emHome = false, rodando = false;
   var palco, cv, g, L = 0, A = 0, neve = [], antes = 0, parado = false;
-  var PORTAL = { x: 0.5, y: 0.40, raio: 0.28 }, cena = { h: 0, w: 0, topo: 0 };
-  var PORTAL_EM_PE = { x: 0.5, y: 0.40, raio: 0.28 }, PORTAL_DE_LADO = { x: 0.508, y: 0.37, raio: 0.125 };
+  var PORTAL = { x: 0.53, y: 0.40, raio: 0.28 }, cena = { h: 0, w: 0, topo: 0 };
+  var PORTAL_EM_PE = { x: 0.53, y: 0.40, raio: 0.28 }, PORTAL_DE_LADO = { x: 0.59, y: 0.38, raio: 0.127 };
   var alvoX = 0, alvoY = 0, px = 0, py = 0;
 
   function criar() {
@@ -50,7 +50,8 @@
     var vw = capa.clientWidth, vh = capa.clientHeight, largo = vw / vh > 0.75, h, w;
     if (largo) { // computador / celular deitado: imagem horizontal; sobe o suficiente para o botao ficar logo abaixo do Mineu e do Donzito
       h = Math.max(vw * 9 / 16, vh * 0.92); w = h * 16 / 9; PORTAL = PORTAL_DE_LADO;
-      cena.topo = Math.min(0, vh - 150 - 0.89 * h);
+      var pes = vh - 100 - 0.935 * h; /* pes dos personagens a 93,5% da imagem; o botao fica logo abaixo. Se a tela for do formato da imagem, nao deixa o topo do portal sumir (no maximo 5%) */
+      cena.topo = Math.min(0, h <= vh * 1.02 ? Math.max(pes, -0.05 * h) : pes);
     } else { // celular em pe: a imagem sempre cobre a largura toda; se a tela for curta, sobe um pouco (sem esconder o portal sob o logo)
       h = Math.max(vw * 1.7708, Math.min(Math.max(vw * 1.7708, vh), (vh - 168) / 0.91)); w = h * 0.5647; PORTAL = PORTAL_EM_PE;
       cena.topo = Math.min(0, Math.max(vh - 168 - 0.91 * h, -(0.177 * h - 100)));
