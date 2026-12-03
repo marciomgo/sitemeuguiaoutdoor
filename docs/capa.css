@@ -72,8 +72,12 @@
 
 /* ===== computador: cabecalho fixo com logo e menu, em pedra escura; a imagem ocupa o espaco que sobra e as laterais sao da mesma pedra (tudo uma peca so) ===== */
 :root{--hdr:76px}
-.c-barra{display:none}
-.c-largo .c-barra{display:block;position:absolute;left:0;right:0;top:0;height:calc(var(--hdr) + 46px);z-index:2;pointer-events:none;background:linear-gradient(rgba(14,9,4,.8),rgba(14,9,4,.5) 55%,rgba(14,9,4,0))}
+/* celular: faixa de pedra escura no topo (logo e menu leem melhor); a imagem se dissolve nela, sem linha */
+.c-barra{display:block;position:absolute;left:0;right:0;top:0;z-index:2;pointer-events:none;height:calc(24px + env(safe-area-inset-top,0px) + min(8vh,64px) + 42px + 33px + 36px);background:linear-gradient(rgba(14,9,4,.62),rgba(14,9,4,.8)),url(pedra.svg) 0 0/384px;-webkit-mask-image:linear-gradient(#000 calc(100% - 32px),transparent);mask-image:linear-gradient(#000 calc(100% - 32px),transparent)}
+#capa:not(.c-largo).c-fundo .c-barra{height:calc(24px + env(safe-area-inset-top,0px) + min(8vh,64px) + 6px + 33px + 36px)}
+@media(max-height:700px){.c-barra{height:calc(24px + 48px + 40px + 33px + 36px)}#capa:not(.c-largo).c-fundo .c-barra{height:calc(24px + 48px + 6px + 33px + 36px)}}
+#capa:not(.c-largo) .c-logo{filter:drop-shadow(0 0 1.5px #fff6dc) drop-shadow(0 0 1.5px #fff6dc) drop-shadow(0 0 5px rgba(255,236,190,.5))}
+.c-largo .c-barra{-webkit-mask-image:none;mask-image:none;display:block;position:absolute;left:0;right:0;top:0;height:calc(var(--hdr) + 46px);z-index:2;pointer-events:none;background:linear-gradient(rgba(14,9,4,.8),rgba(14,9,4,.5) 55%,rgba(14,9,4,0))}
 #capa.c-largo .c-borrado{display:block;inset:0;filter:none;background:radial-gradient(ellipse at 50% 38%,rgba(20,13,6,.35),rgba(14,9,4,.82) 100%),url(pedra.svg) 0 0/384px}
 #capa.c-largo .c-palco{-webkit-mask-image:linear-gradient(transparent,rgba(0,0,0,.45) 5%,#000 15%,#000 88%,transparent);mask-image:linear-gradient(transparent,rgba(0,0,0,.45) 5%,#000 15%,#000 88%,transparent)}
 #capa.c-largo.c-lados .c-palco{-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent),linear-gradient(transparent,rgba(0,0,0,.45) 5%,#000 15%,#000 88%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent),linear-gradient(transparent,rgba(0,0,0,.45) 5%,#000 15%,#000 88%,transparent);mask-composite:intersect}

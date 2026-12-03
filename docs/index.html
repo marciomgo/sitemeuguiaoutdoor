@@ -220,6 +220,7 @@ var PARQUES=[
   {id:'marinha-do-brasil',nome:'Marinha do Brasil',lng:-51.23280,lat:-30.05690,lado:'baixo'}
 ];
 var TOQUE=('ontouchstart' in window)||navigator.maxTouchPoints>0;
+var CELULAR=/[?&](teste|celular)=1/.test(location.search)||(TOQUE&&window.matchMedia('(pointer:coarse)').matches); /* o jogo e o download do parque so existem no celular/tablet; no computador so se ve o mapa e as informacoes */
 var $=function(id){return document.getElementById(id)};
 var MAPA=null,eu=null,minhaPos=null,vigia=null,tourT=null,tourOn=false;
 
@@ -362,7 +363,7 @@ function ondeEstou(){
 }
 
 /* ---------- folhas e janelas ---------- */
-function avisoComputador(){return TOQUE?'':'<div class="aviso">O jogo roda no celular. Abra esta página no seu telefone para jogar.</div>';}
+function avisoComputador(){return CELULAR?'':'<div class="aviso">O jogo é jogado no celular, dentro do parque. Abra o site no seu celular (aponte a câmera para o QR Code da página inicial) e baixe o parque por lá.</div>';}
 function abrirFolha(titulo,corpo){
   var f=$('folha');
   f.innerHTML='<div class="cab"><h3>'+titulo+'</h3><button class="x" data-fechar aria-label="Fechar">×</button></div>'+corpo;
@@ -387,9 +388,9 @@ function abrirParque(p){
   var d=km(p);
   abrirFolha('Parque '+p.nome,
     (d!==null&&d<80?'<p class="nota" style="margin:-4px 0 0">'+textoKm(d)+'</p>':'')+avisoComputador()+
-    '<div id="acoesParque" data-parque-aberto="'+p.id+'">'+(TOQUE||true?botoesParque(p):'')+'</div>');
+    '<div id="acoesParque" data-parque-aberto="'+p.id+'">'+(CELULAR?botoesParque(p):'')+'</div>');
   voarPara(p);
-  falar(window.MGO_BAIXAR&&MGO_BAIXAR.estado(p.id).ok?'Parque '+p.nome+' pronto! Quando estiver lá, toque em "Jogar".':'Parque '+p.nome+'! Primeiro baixe o parque, depois é só jogar.');
+  falar(!CELULAR?'Parque '+p.nome+'! O jogo acontece no celular, dentro do parque.':window.MGO_BAIXAR&&MGO_BAIXAR.estado(p.id).ok?'Parque '+p.nome+' pronto! Quando estiver lá, toque em "Jogar".':'Parque '+p.nome+'! Primeiro baixe o parque, depois é só jogar.');
 }
 function mostrarNaFolha(id,html){var a=$('acoesParque');if(a&&a.getAttribute('data-parque-aberto')===id)a.innerHTML=html;}
 function baixarParque(id){
