@@ -990,7 +990,7 @@ if (!EH_CELULAR) document.documentElement.classList.add('so-desktop');
 function msgGps(t) {
   var m = document.getElementById('msgGps');
   if (!m) { m = document.createElement('div'); m.id = 'msgGps'; var cx = document.querySelector('#inicio .cxIni2'); var bi0 = document.getElementById('bInicio'); if (cx && bi0 && bi0.parentNode === cx) cx.insertBefore(m, bi0.nextSibling); else if (cx) cx.appendChild(m); else return; }
-  m.textContent = t || ''; m.className = t ? 'on' : '';
+  m.textContent = t || ''; m.className = t ? 'on' : ''; var mo = document.getElementById('msgOff'); if (mo) mo.style.display = t ? 'none' : ''; /* so uma mensagem por vez */
 }
 function textoDist(d) { return d < 1000 ? 'cerca de ' + Math.max(10, Math.round(d / 10) * 10) + ' m' : 'cerca de ' + (d / 1000).toFixed(d < 10000 ? 1 : 0).replace('.', ',') + ' km'; }
 function distAteArea(lat, lng) { // distancia (m) ate a borda do parque
