@@ -22,6 +22,7 @@
       '<header class="c-topo"><div class="c-logo" data-ir="inicio"><img class="c-frente" src="logo-multiverso-mgo.png" alt="Multiverso MGO"></div>' +
         '<p class="c-frase">Aventuras no Parque</p></header>' +
       '<nav class="c-botoes">' +
+        '<p class="c-resumo">Em família, atravesse o portal, enfrente monstros e resolva enigmas no parque.</p>' +
         '<button type="button" class="c-jogar" data-c="jogar"><b>Teste grátis</b><small>Sem cadastro</small></button>' +
         (document.body.classList.contains('so-gratis') ? '' : '<div class="c-linha"><button type="button" class="c-menor" data-c="conta">Entrar</button></div>') +
       '</nav>' +
@@ -46,6 +47,12 @@
     setTimeout(function () { enquadrar(); medir(); }, 250); setTimeout(function () { enquadrar(); medir(); }, 1200); // reconfere depois que a janela assenta
   }
 
+  var reservaCache = 0;
+  function reservaBaixo(padrao) { // altura do bloco de baixo (frase + botao) e da folga; guarda o valor da home para nao mudar quando o bloco some no menu
+    var nav = capa && capa.querySelector('.c-botoes');
+    if (nav && nav.offsetHeight > 0) { var ab = parseFloat(getComputedStyle(nav).bottom) || 10; reservaCache = nav.offsetHeight + ab + 10; }
+    return reservaCache || padrao + 44;
+  }
   function segurasDaTela() { // margens seguras do aparelho (entalhe em cima, barra de gestos embaixo)
     var d = document.createElement('div'); d.style.cssText = 'position:fixed;top:0;left:0;visibility:hidden;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)';
     document.body.appendChild(d); var cs = getComputedStyle(d), r = [parseFloat(cs.paddingTop) || 0, parseFloat(cs.paddingBottom) || 0]; d.remove(); return r;
@@ -54,14 +61,14 @@
   function enquadrar() {
     var vw = capa.clientWidth, vh = capa.clientHeight, largo = vw / vh > 0.75, h, w;
     if (largo) { // computador: cabecalho fixo (logo + menu) e a imagem no espaco que sobra, com os pes dos personagens logo acima do botao
-      var HDR = 76, util = vh - 90 - HDR; // 90 = altura do botao + folga embaixo
+      var HDR = 76, util = vh - reservaBaixo(90) - HDR; // reserva = altura real do botao + frase + folga embaixo
       w = Math.min(vw, Math.max(util / 0.935 * 16 / 9, vw * 0.82)); h = w * 9 / 16; PORTAL = PORTAL_DE_LADO;
       cena.topo = HDR + Math.min(0, util - 0.935 * h);
       capa.classList.toggle('c-lados', w < vw - 2);
       capa.style.setProperty('--hdr', HDR + 'px');
     } else { // celular em pe: a pedra envolve a imagem (cabecalho em cima, botao embaixo); a imagem encolhe o que for preciso para Mineu, Donzito e portal aparecerem inteiros
       var seg = segurasDaTela(), logoH = vh <= 700 ? 48 : Math.min(vh * 0.08, 64), HDRc = 24 + seg[0] + logoH + (vh <= 700 ? 40 : 42) + 33 + 12; // = onde terminam logo + menu (home)
-      var utilC = vh - 100 - seg[1] - HDRc; // 100 = botao "Teste gratis" + folga embaixo
+      var utilC = vh - reservaBaixo(100) - seg[1] - HDRc; // reserva = botao "Teste gratis" + frase + folga embaixo
       h = utilC / 0.91; w = h * 0.5647; PORTAL = PORTAL_EM_PE;
       if (w < vw * 0.8) { w = vw * 0.8; h = w / 0.5647; } // celular baixinho: nao deixa a imagem virar um selo
       if (w > vw) { w = vw; h = w / 0.5647; }
