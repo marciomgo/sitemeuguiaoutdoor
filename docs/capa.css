@@ -75,8 +75,9 @@
 /* a pedra envolve a imagem em todas as telas (celular e computador): cabecalho no topo, laterais e rodape; a imagem se dissolve nela, sem linha. --hdr = altura do cabecalho, definida pelo capa.js */
 .c-barra{display:block;position:absolute;left:0;right:0;top:0;height:calc(var(--hdr) + 46px);z-index:2;pointer-events:none;background:linear-gradient(rgba(14,9,4,.8),rgba(14,9,4,.5) 55%,rgba(14,9,4,0))}
 #capa .c-borrado{display:block;inset:0;filter:none;background:radial-gradient(ellipse at 50% 38%,rgba(20,13,6,.35),rgba(14,9,4,.82) 100%),url(pedra.svg) 0 0/384px}
-#capa .c-palco{-webkit-mask-image:linear-gradient(transparent,rgba(0,0,0,.45) 5%,#000 15%,#000 88%,transparent);mask-image:linear-gradient(transparent,rgba(0,0,0,.45) 5%,#000 15%,#000 88%,transparent)}
-#capa.c-lados .c-palco{-webkit-mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent),linear-gradient(transparent,rgba(0,0,0,.45) 5%,#000 15%,#000 88%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent),linear-gradient(transparent,rgba(0,0,0,.45) 5%,#000 15%,#000 88%,transparent);mask-composite:intersect}
+/* borda irregular, como a boca de uma caverna (mascara gerada por codigo: cueva-v.svg em pe, cueva-h.svg deitada) */
+#capa .c-palco{-webkit-mask-image:url(cueva-v.svg);mask-image:url(cueva-v.svg);-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+#capa.c-largo .c-palco{-webkit-mask-image:url(cueva-h.svg);mask-image:url(cueva-h.svg)}
 #capa .c-logo{filter:drop-shadow(0 0 1.5px #fff6dc) drop-shadow(0 0 1.5px #fff6dc) drop-shadow(0 0 5px rgba(255,236,190,.5))}
 #capa:not(.c-largo) .c-sombra{height:150px;background:linear-gradient(rgba(14,9,4,0),rgba(14,9,4,.38))}
 #capa.c-largo .c-topo{left:clamp(20px,3vw,48px);right:auto;top:0;height:var(--hdr);display:flex;align-items:center;gap:18px;text-align:left}
