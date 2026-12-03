@@ -46,6 +46,10 @@
     setTimeout(function () { enquadrar(); medir(); }, 250); setTimeout(function () { enquadrar(); medir(); }, 1200); // reconfere depois que a janela assenta
   }
 
+  function segurasDaTela() { // margens seguras do aparelho (entalhe em cima, barra de gestos embaixo)
+    var d = document.createElement('div'); d.style.cssText = 'position:fixed;top:0;left:0;visibility:hidden;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)';
+    document.body.appendChild(d); var cs = getComputedStyle(d), r = [parseFloat(cs.paddingTop) || 0, parseFloat(cs.paddingBottom) || 0]; d.remove(); return r;
+  }
   /* enquadra a cena: Mineu e Donzito nunca ficam atras dos botoes */
   function enquadrar() {
     var vw = capa.clientWidth, vh = capa.clientHeight, largo = vw / vh > 0.75, h, w;
@@ -54,10 +58,16 @@
       w = Math.min(vw, Math.max(util / 0.935 * 16 / 9, vw * 0.82)); h = w * 9 / 16; PORTAL = PORTAL_DE_LADO;
       cena.topo = HDR + Math.min(0, util - 0.935 * h);
       capa.classList.toggle('c-lados', w < vw - 2);
-    } else { // celular em pe: a imagem sempre cobre a largura toda; se a tela for curta, sobe um pouco (sem esconder o portal sob o logo)
-      h = Math.max(vw * 1.7708, Math.min(Math.max(vw * 1.7708, vh), (vh - 168) / 0.91)); w = h * 0.5647; PORTAL = PORTAL_EM_PE;
-      cena.topo = Math.min(0, Math.max(vh - 168 - 0.91 * h, -(0.177 * h - 100)));
-      capa.classList.remove('c-lados');
+      capa.style.setProperty('--hdr', HDR + 'px');
+    } else { // celular em pe: a pedra envolve a imagem (cabecalho em cima, botao embaixo); a imagem encolhe o que for preciso para Mineu, Donzito e portal aparecerem inteiros
+      var seg = segurasDaTela(), logoH = vh <= 700 ? 48 : Math.min(vh * 0.08, 64), HDRc = 24 + seg[0] + logoH + (vh <= 700 ? 40 : 42) + 33 + 12; // = onde terminam logo + menu (home)
+      var utilC = vh - 100 - seg[1] - HDRc; // 100 = botao "Teste gratis" + folga embaixo
+      h = utilC / 0.91; w = h * 0.5647; PORTAL = PORTAL_EM_PE;
+      if (w < vw * 0.8) { w = vw * 0.8; h = w / 0.5647; } // celular baixinho: nao deixa a imagem virar um selo
+      if (w > vw) { w = vw; h = w / 0.5647; }
+      cena.topo = HDRc + Math.min(0, utilC - 0.91 * h);
+      capa.classList.toggle('c-lados', w < vw - 2);
+      capa.style.setProperty('--hdr', HDRc + 'px');
     }
     palco.style.top = cena.topo + 'px';
     cena.h = h; cena.w = w;
