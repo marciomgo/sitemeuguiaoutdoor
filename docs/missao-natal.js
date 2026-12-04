@@ -397,7 +397,7 @@ function iniciarBloco() {
       const q = deslocar(w.lat, w.lng, 6, a + 180); if (naAgua(q.lat, q.lng) || !noParque(q)) continue; // 6 m para tras: na margem, em terra, dentro do parque
       const e = document.createElement('div'); e.className = 'nt-vara'; e.innerHTML = '<img alt="Vara de pescar" src="' + (S.vara || IMG('vara')) + '">';
       new maplibregl.Marker({ element: e, anchor: 'center', pitchAlignment: 'map', rotationAlignment: 'map' }).setLngLat([q.lng, q.lat]).addTo(mapa);
-      M.vara = { lat: q.lat, lng: q.lng, perguntou: false }; return;
+      M.vara = { lat: q.lat, lng: q.lng, perguntou: false, el: e }; return;
     }
   }
   function usarVara() {
@@ -506,7 +506,7 @@ function iniciarBloco() {
   function estiloPinos() {
     mostrarMonstros(M.idx);
     M.pinos.forEach((p, i) => { if (!p) return; p.classList.remove('ms-feito'); if (i === M.idx) { p.style.display = ''; p.classList.add('ms-ativo'); } else { p.style.display = 'none'; p.classList.remove('ms-ativo'); } });
-    M.props.forEach((g, i) => { if (g) g.visible = i === M.idx; });
+    M.props.forEach((g, i) => { if (g) g.visible = i === M.idx || (ROTEIRO[i].id === 'rena' && M.idx > i); }); // a rena libertada CONTINUA no mapa (os outros pontos somem ao ser concluidos)
     ROTEIRO.forEach((r, i) => obstaculo(i, i === M.idx));
     try { if (window.MGO_BAU && MGO_BAU.ocultar) MGO_BAU.ocultar(M.idx < M.n); } catch (e) {}
   }
@@ -551,6 +551,7 @@ function iniciarBloco() {
     try {
       if (!M.ativa || typeof jogoIniciado === 'undefined' || !jogoIniciado || (typeof celebrou !== 'undefined' && celebrou)) { el.hud.style.display = 'none'; el.cad.style.display = 'none'; atualizarAlvo(); return; }
       el.cad.style.display = 'block'; el.hud.style.display = 'block';
+      if (M.vara && M.vara.el) M.vara.el.style.display = window.MGO_PESCANDO ? 'none' : ''; // a vara do chao some enquanto a pessoa pesca (a varinha dela esta na mao) e volta ao chao quando ela desiste
       if (!M.intro && !window.MGO_DESAFIO) { M.intro = true; abrirIntro(); }
       { const agora = performance.now(); if (!window.MGO_DESAFIO && !window.MGO_PESCANDO) { usarEstacoes(agora); fogoDosMinis(agora); procurarVara(agora); usarVara(); } }
       conferirSecundario(); atualizarAlvo(); bombasNoAlcance();
