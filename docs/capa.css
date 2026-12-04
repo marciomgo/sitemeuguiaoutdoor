@@ -54,6 +54,8 @@
 #capa.c-fundo{pointer-events:none}
 #capa .c-logo{cursor:pointer;pointer-events:auto}
 #capa.c-fundo .c-botoes,#capa.c-fundo .c-frase,#capa.c-fundo .c-sombra{display:none}
+/* Parques e Como jogar: so a pedra texturizada de fundo, sem a imagem da caverna nem as particulas */
+#capa.c-fundo .c-palco,#capa.c-fundo .c-particulas{display:none}
 
 /* slogan sob o logo (so na home) */
 .c-frase{margin:2px auto 0;font-size:clamp(16px,4.5vw,21px)}
