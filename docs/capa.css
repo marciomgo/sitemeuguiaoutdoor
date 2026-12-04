@@ -83,11 +83,12 @@
 #capa.c-largo .c-topo{left:clamp(20px,3vw,48px);right:auto;top:0;height:var(--hdr);display:flex;align-items:center;gap:18px;text-align:left}
 #capa.c-largo .c-logo{filter:drop-shadow(0 0 1.5px #fff6dc) drop-shadow(0 0 1.5px #fff6dc) drop-shadow(0 0 5px rgba(255,236,190,.55))}
 #capa.c-largo .c-logo img{height:54px}
-#capa.c-largo .c-frase,#capa.c-largo.c-fundo .c-frase{display:block;margin:0;font-size:clamp(20px,1.7vw,26px);color:#ffe9b0;text-shadow:0 2px 0 #3a210a,0 0 10px rgba(0,0,0,.6)}
-@media(max-width:900px){#capa.c-largo .c-frase,#capa.c-largo.c-fundo .c-frase{display:none}}
 #capa:not(.c-largo) .c-botoes{width:min(92%,340px)}
 #capa:not(.c-largo) .c-jogar{width:min(86%,300px);align-self:center}
 
-/* frase de apresentacao: o que e o jogo, em uma olhada, antes do botao */
-.c-resumo{margin:0;width:100%;text-align:center;font:600 15px/1.25 Fredoka,"Trebuchet MS",sans-serif;color:#fff4cf;text-shadow:0 1px 0 #3a210a,0 0 8px rgba(0,0,0,.85)}
-.c-largo .c-resumo{font-size:17px}
+
+/* frase de apresentacao (substitui o slogan): grande, junto da imagem. Celular: acima do Mineu e do Donzito, sob o menu. Desktop: na lateral esquerda. */
+#capa .c-frase{position:absolute;z-index:3;margin:0;max-width:none;font-size:clamp(25px,7.6vw,34px);line-height:1.05;letter-spacing:1px;color:#fff4cf;text-shadow:0 3px 0 #5a3410,0 0 14px rgba(20,10,2,.85)}
+#capa:not(.c-largo) .c-frase{left:0;right:0;width:auto;padding:0 18px;text-align:center}
+#capa.c-largo .c-frase{left:var(--textoL,40px);top:50%;transform:translateY(-58%);width:var(--textoW,300px);text-align:left;font-size:clamp(34px,3.7vw,60px)}
+#capa.c-largo .c-qr{right:auto;left:var(--textoL,40px)}

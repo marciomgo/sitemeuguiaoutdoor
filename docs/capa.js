@@ -5,8 +5,8 @@
   var q = new URLSearchParams(location.search);
   var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'capa.css'; document.head.appendChild(css);
   var capa = null, emHome = false, rodando = false;
-  var palco, cv, g, L = 0, A = 0, neve = [], antes = 0, parado = false;
-  var PORTAL = { x: 0.53, y: 0.40, raio: 0.28 }, cena = { h: 0, w: 0, topo: 0 };
+  var palco, frase, botoes, cv, g, L = 0, A = 0, neve = [], antes = 0, parado = false;
+  var PORTAL = { x: 0.53, y: 0.40, raio: 0.28 }, cena = { h: 0, w: 0, topo: 0, cx: 0 };
   var PORTAL_EM_PE = { x: 0.53, y: 0.40, raio: 0.28 }, PORTAL_DE_LADO = { x: 0.59, y: 0.38, raio: 0.127 };
   var alvoX = 0, alvoY = 0, px = 0, py = 0;
 
@@ -19,16 +19,15 @@
       '<canvas class="c-particulas" aria-hidden="true"></canvas>' +
       '<div class="c-sombra"></div>' +
       '<div class="c-barra"></div>' +
-      '<header class="c-topo"><div class="c-logo" data-ir="inicio"><img class="c-frente" src="logo-multiverso-mgo.png" alt="Multiverso MGO"></div>' +
-        '<p class="c-frase">Aventuras no Parque</p></header>' +
+      '<p class="c-frase">Explore missões de aventura nos parques da cidade</p>' +
+      '<header class="c-topo"><div class="c-logo" data-ir="inicio"><img class="c-frente" src="logo-multiverso-mgo.png" alt="Multiverso MGO"></div></header>' +
       '<nav class="c-botoes">' +
-        '<p class="c-resumo">Em família, atravesse o portal, enfrente monstros e resolva enigmas no parque.</p>' +
         '<button type="button" class="c-jogar" data-c="jogar"><b>Teste grátis</b><small>Sem cadastro</small></button>' +
         (document.body.classList.contains('so-gratis') ? '' : '<div class="c-linha"><button type="button" class="c-menor" data-c="conta">Entrar</button></div>') +
       '</nav>' +
       '<div class="c-qr"><img src="qr-jogo.svg" alt="QR Code do Multiverso MGO" width="112" height="112"><p><b>Jogue no celular</b><small>Aponte a câmera para abrir o jogo</small></p></div>';
     document.body.insertBefore(capa, document.body.firstChild);
-    palco = capa.querySelector('.c-palco'); cv = capa.querySelector('.c-particulas'); g = cv.getContext('2d');
+    frase = capa.querySelector('.c-frase'); botoes = capa.querySelector('.c-botoes'); palco = capa.querySelector('.c-palco'); cv = capa.querySelector('.c-particulas'); g = cv.getContext('2d');
     parado = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     capa.addEventListener('click', function (ev) {
@@ -47,6 +46,8 @@
     setTimeout(function () { enquadrar(); medir(); }, 250); setTimeout(function () { enquadrar(); medir(); }, 1200); // reconfere depois que a janela assenta
   }
 
+  var fraseCache = 0;
+  function alturaFrase(padrao) { var f = capa && capa.querySelector(".c-frase"); if (f && f.offsetHeight > 0) fraseCache = f.offsetHeight; return fraseCache || padrao; }
   var reservaCache = 0;
   function reservaBaixo(padrao) { // altura do bloco de baixo (frase + botao) e da folga; guarda o valor da home para nao mudar quando o bloco some no menu
     var nav = capa && capa.querySelector('.c-botoes');
@@ -61,22 +62,24 @@
   function enquadrar() {
     var vw = capa.clientWidth, vh = capa.clientHeight, largo = vw / vh > 0.75, h, w;
     if (largo) { // computador: cabecalho fixo (logo + menu) e a imagem no espaco que sobra, com os pes dos personagens logo acima do botao
-      var HDR = 76, util = vh - reservaBaixo(90) - HDR; // reserva = altura real do botao + frase + folga embaixo
-      w = Math.min(vw, Math.max(util / 0.935 * 16 / 9, vw * 0.82)); h = w * 9 / 16; PORTAL = PORTAL_DE_LADO;
-      cena.topo = HDR + Math.min(0, util - 0.935 * h);
-      capa.classList.toggle('c-lados', w < vw - 2);
-      capa.style.setProperty('--hdr', HDR + 'px');
+      var HDR = 76, util = vh - reservaBaixo(90) - HDR; // reserva = altura real do botao + folga embaixo
+      var margemE = Math.min(48, Math.max(24, vw * 0.03)), colunaTexto = Math.min(440, Math.max(260, vw * 0.25)), x0 = colunaTexto + 8, disp = vw - x0 - 16; // a frase fica na coluna da esquerda; a imagem usa o resto
+      w = Math.min(disp, Math.max(util / 0.935 * 16 / 9, disp * 0.82)); h = w * 9 / 16; PORTAL = PORTAL_DE_LADO;
+      cena.topo = HDR + Math.min(0, util - 0.935 * h); cena.cx = x0 + disp / 2;
+      capa.classList.add('c-lados');
+      capa.style.setProperty('--hdr', HDR + 'px'); capa.style.setProperty('--textoL', margemE + 'px'); capa.style.setProperty('--textoW', (colunaTexto - margemE) + 'px');
+      frase.style.top = '';
     } else { // celular em pe: a pedra envolve a imagem (cabecalho em cima, botao embaixo); a imagem encolhe o que for preciso para Mineu, Donzito e portal aparecerem inteiros
-      var seg = segurasDaTela(), logoH = vh <= 700 ? 48 : Math.min(vh * 0.08, 64), HDRc = 24 + seg[0] + logoH + (vh <= 700 ? 40 : 42) + 33 + 12; // = onde terminam logo + menu (home)
+      var seg = segurasDaTela(), logoH = vh <= 700 ? 48 : Math.min(vh * 0.08, 64), abasTopo = 24 + seg[0] + logoH + 6, fh = alturaFrase(64), HDRc = abasTopo + 33 + 8 + fh + 10; // = onde terminam logo + menu + frase (home)
       var utilC = vh - reservaBaixo(100) - seg[1] - HDRc; // reserva = botao "Teste gratis" + frase + folga embaixo
       h = utilC / 0.91; w = h * 0.5647; PORTAL = PORTAL_EM_PE;
       if (w < vw * 0.8) { w = vw * 0.8; h = w / 0.5647; } // celular baixinho: nao deixa a imagem virar um selo
       if (w > vw) { w = vw; h = w / 0.5647; }
       cena.topo = HDRc + Math.min(0, utilC - 0.91 * h);
-      capa.classList.toggle('c-lados', w < vw - 2);
-      capa.style.setProperty('--hdr', HDRc + 'px');
+      capa.classList.toggle('c-lados', w < vw - 2); cena.cx = vw / 2;
+      capa.style.setProperty('--hdr', HDRc + 'px'); frase.style.top = (abasTopo + 33 + 8) + 'px';
     }
-    palco.style.top = cena.topo + 'px';
+    palco.style.top = cena.topo + 'px'; palco.style.left = largo ? cena.cx + 'px' : ''; botoes.style.left = largo ? cena.cx + 'px' : '';
     cena.h = h; cena.w = w;
     palco.style.height = h + 'px'; palco.style.width = w + 'px';
     capa.classList.toggle('c-largo', largo); document.body.classList.toggle('largo', largo);
@@ -98,7 +101,7 @@
       capa.style.setProperty('--px', px.toFixed(4)); capa.style.setProperty('--py', py.toFixed(4));
     }
     g.clearRect(0, 0, L, A);
-    var cx = L / 2 + (PORTAL.x - 0.5) * cena.w + px * -14, cy = cena.topo + cena.h * PORTAL.y + py * -10, raio = cena.w * PORTAL.raio;
+    var cx = (cena.cx || L / 2) + (PORTAL.x - 0.5) * cena.w + px * -14, cy = cena.topo + cena.h * PORTAL.y + py * -10, raio = cena.w * PORTAL.raio;
     g.fillStyle = '#fff';
     neve.forEach(function (n, i) {
       n.dy += n.vy * dt; n.dx += Math.sin(t / 900 + n.f) * 5 * dt;

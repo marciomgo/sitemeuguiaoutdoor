@@ -21,9 +21,8 @@ button:focus-visible,a:focus-visible{outline:3px solid #2f7bff;outline-offset:2p
 .topo{position:absolute;z-index:2;left:0;right:0;top:calc(24px + env(safe-area-inset-top,0px) + min(8vh,64px) + 6px);display:flex;justify-content:center;gap:7px;padding:0 8px;background:none;box-shadow:none}
 .logo{display:none !important}
 body.largo #app{padding-top:calc(var(--hdr,76px) + 10px)}
-body.home:not(.largo) .topo{top:calc(24px + env(safe-area-inset-top,0px) + min(8vh,64px) + 42px)}
-body.largo .topo{left:auto;right:clamp(24px,4vw,64px);top:calc((var(--hdr,76px) - 40px)/2);padding:0}
-@media(max-height:700px){#app{padding-top:calc(24px + 48px + 52px)}.topo{top:calc(24px + 48px + 6px)}body.home:not(.largo) .topo{top:calc(24px + 48px + 40px)}}
+body.largo .topo{position:fixed;left:auto;right:clamp(24px,4vw,64px);top:calc((var(--hdr,76px) - 40px)/2);padding:0}
+@media(max-height:700px){#app{padding-top:calc(24px + 48px + 52px)}.topo{top:calc(24px + 48px + 6px)}}
 .logo{margin-right:auto;flex:none;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:4px 8px;cursor:pointer;box-shadow:0 3px 0 #2f1b0c;line-height:0}
 .logo img{display:block;height:44px;width:auto}
 .aba{font-weight:700;font-size:13px;color:#fff4cf;background:rgba(60,34,10,.82);border:2px solid #c98f3f;border-radius:999px;padding:7px 10px;cursor:pointer;white-space:nowrap;box-shadow:0 3px 0 rgba(30,14,2,.6)}
