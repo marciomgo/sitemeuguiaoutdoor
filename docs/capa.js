@@ -46,6 +46,7 @@
     setTimeout(function () { enquadrar(); medir(); }, 250); setTimeout(function () { enquadrar(); medir(); }, 1200); // reconfere depois que a janela assenta
   }
 
+  var DESCE_FRASE = 62; // celular em pe: so a frase desce (fica por cima da imagem); a imagem NAO muda de lugar
   var fraseCache = 0;
   function alturaFrase(padrao) { var f = capa && capa.querySelector(".c-frase"); if (f && f.offsetHeight > 0) fraseCache = f.offsetHeight; return fraseCache || padrao; }
   var reservaCache = 0;
@@ -64,9 +65,9 @@
     if (largo) { // computador: cabecalho fixo (logo + menu) e a imagem no espaco que sobra, com os pes dos personagens logo acima do botao
       var HDR = 76, util = vh - reservaBaixo(90) - HDR; // reserva = altura real do botao + folga embaixo
       var margemE = Math.min(48, Math.max(24, vw * 0.03)), colunaTexto = Math.min(440, Math.max(260, vw * 0.25)), x0 = colunaTexto + 8, disp = vw - x0 - 16; // a frase fica na coluna da esquerda; a imagem usa o resto
-      w = Math.min(disp, Math.max(util / 0.935 * 16 / 9, disp * 0.82)); h = w * 9 / 16; PORTAL = PORTAL_DE_LADO;
-      cena.topo = HDR + Math.min(0, util - 0.935 * h); cena.cx = x0 + disp / 2;
-      capa.classList.add('c-lados');
+      w = Math.min(vw, Math.max(util / 0.935 * 16 / 9, vw * 0.82)); h = w * 9 / 16; PORTAL = PORTAL_DE_LADO; /* imagem como sempre foi: centralizada e do mesmo tamanho; a frase fica por cima, na lateral esquerda */
+      cena.topo = HDR + Math.min(0, util - 0.935 * h); cena.cx = vw / 2;
+      capa.classList.toggle('c-lados', w < vw - 2);
       capa.style.setProperty('--hdr', HDR + 'px'); capa.style.setProperty('--textoL', margemE + 'px'); capa.style.setProperty('--textoW', (colunaTexto - margemE) + 'px');
       frase.style.top = '';
     } else { // celular em pe: a pedra envolve a imagem (cabecalho em cima, botao embaixo); a imagem encolhe o que for preciso para Mineu, Donzito e portal aparecerem inteiros
@@ -77,7 +78,7 @@
       if (w > vw) { w = vw; h = w / 0.5647; }
       cena.topo = HDRc + Math.min(0, utilC - 0.91 * h);
       capa.classList.toggle('c-lados', w < vw - 2); cena.cx = vw / 2;
-      capa.style.setProperty('--hdr', HDRc + 'px'); frase.style.top = (abasTopo + 33 + 8) + 'px';
+      capa.style.setProperty('--hdr', HDRc + 'px'); frase.style.top = (abasTopo + 33 + 8 + DESCE_FRASE) + 'px';
     }
     palco.style.top = cena.topo + 'px'; palco.style.left = largo ? cena.cx + 'px' : ''; botoes.style.left = largo ? cena.cx + 'px' : '';
     cena.h = h; cena.w = w;
