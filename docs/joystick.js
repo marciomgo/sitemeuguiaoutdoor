@@ -21,7 +21,8 @@
   joy.addEventListener('pointermove', function (e) { if (ativo === e.pointerId) mover(e); });
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (n) { joy.addEventListener(n, function (e) { if (ativo === e.pointerId) soltar(); }); });
   setInterval(function () {
-    var mostra = typeof jogoIniciado !== 'undefined' && jogoIniciado && !modoReal && !(typeof satelite !== 'undefined' && satelite);
+    var naoEhParqueReal = typeof DADOS === 'undefined' || !DADOS.dinamico || location.search.indexOf('teste=1') >= 0; /* nos parques (largada livre) o joystick so existe no modo de teste (?teste=1): nunca deixa ninguem andar sem estar la */
+    var mostra = naoEhParqueReal && typeof jogoIniciado !== 'undefined' && jogoIniciado && !modoReal && !(typeof satelite !== 'undefined' && satelite);
     joy.style.display = mostra ? 'block' : 'none'; if (!mostra && ativo !== null) soltar();
   }, 300);
 })();
