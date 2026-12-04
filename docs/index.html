@@ -13,16 +13,16 @@
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
 body{background:#2a1a0c;color:var(--ink);font-family:var(--px)}
-#app{position:relative;z-index:1;padding-top:calc(24px + env(safe-area-inset-top,0px) + min(8vh,64px) + 54px);height:100vh;height:100dvh;display:flex;flex-direction:column;max-width:1200px;margin:0 auto}
+#app{position:relative;z-index:1;padding-top:calc(24px + env(safe-area-inset-top,0px) + min(8vh,64px) + 62px);height:100vh;height:100dvh;display:flex;flex-direction:column;max-width:1200px;margin:0 auto}
 button,a{font-family:var(--px)}
 button:focus-visible,a:focus-visible{outline:3px solid #2f7bff;outline-offset:2px}
 
 /* menu SOBRE a cena: so as abas, sem faixa marrom e sem logo (o logo e o da propria cena) */
-.topo{position:absolute;z-index:2;left:0;right:0;top:calc(24px + env(safe-area-inset-top,0px) + min(8vh,64px) + 6px);display:flex;justify-content:center;gap:7px;padding:0 8px;background:none;box-shadow:none}
+.topo{position:absolute;z-index:2;left:0;right:0;top:calc(24px + env(safe-area-inset-top,0px) + min(8vh,64px) + 14px);display:flex;justify-content:center;gap:7px;padding:0 8px;background:none;box-shadow:none}
 .logo{display:none !important}
 body.largo #app{padding-top:calc(var(--hdr,76px) + 10px)}
 body.largo .topo{position:fixed;left:auto;right:clamp(24px,4vw,64px);top:calc((var(--hdr,76px) - 40px)/2);padding:0}
-@media(max-height:700px){#app{padding-top:calc(24px + 48px + 52px)}.topo{top:calc(24px + 48px + 6px)}}
+@media(max-height:700px){#app{padding-top:calc(24px + 48px + 60px)}.topo{top:calc(24px + 48px + 14px)}}
 .logo{margin-right:auto;flex:none;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:4px 8px;cursor:pointer;box-shadow:0 3px 0 #2f1b0c;line-height:0}
 .logo img{display:block;height:44px;width:auto}
 .aba{font-weight:700;font-size:13px;color:#fff4cf;background:rgba(60,34,10,.82);border:2px solid #c98f3f;border-radius:999px;padding:7px 10px;cursor:pointer;white-space:nowrap;box-shadow:0 3px 0 rgba(30,14,2,.6)}
@@ -116,6 +116,25 @@ h2{font-family:var(--tt);font-weight:400;font-size:24px;color:var(--or2);margin-
 .caixa{background:var(--bg2);border:2px solid var(--line);border-radius:14px;padding:11px 13px;margin:12px 0}
 .qrlinha{display:flex;gap:12px;align-items:center}.qrlinha img{flex:none;width:140px;height:140px;border-radius:8px;border:2px solid var(--line);image-rendering:pixelated;background:#fff}.qrlinha p{margin:0}.nota-legal{text-align:center}.nota-legal a{color:inherit;font-weight:600}
 
+/* "tela do jogo" desenhada: mostra o que cada botao faz (Como jogar, passo 3) */
+.tj{display:flex;flex-direction:column;align-items:center;gap:12px;margin:2px 0 6px}
+.tj-leg{align-self:stretch}
+@media(min-width:480px){.tj{flex-direction:row;align-items:flex-start;gap:16px}.tj-leg{align-self:auto}}
+.tj-tela{position:relative;flex:none;width:172px;height:330px;border:4px solid #2f1b0c;border-radius:22px;overflow:hidden;background:linear-gradient(#cfe0a6,#b9d28a);box-shadow:0 4px 0 rgba(47,27,12,.55)}
+.tj-tela:before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 46%,#d8c08a 46% 49%,transparent 49%),linear-gradient(20deg,transparent 58%,#d8c08a 58% 60%,transparent 60%);opacity:.8}
+.tj-tela:after{content:"";position:absolute;left:78px;top:178px;width:2px;height:90px;background:repeating-linear-gradient(#fff 0 5px,transparent 5px 10px);transform:rotate(18deg);opacity:.9}
+.tj-i{position:absolute;display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1;background:#fffaf0;border:2px solid #c98f3f;box-shadow:0 2px 0 rgba(47,27,12,.45);color:#4a2c14;font-weight:700}
+.tj-c{width:30px;height:30px;border-radius:50%;left:6px}
+.tj-q{width:24px;height:24px;border-radius:8px;right:6px;font-size:13px}
+.tj-ban{left:50%;transform:translateX(-50%);top:8px;border-radius:999px;padding:4px 8px;background:rgba(40,28,18,.86);border-color:#6b5a48;color:#fff;font-size:10px;white-space:nowrap}
+.tj-en{left:62px;top:218px;width:30px;height:5px;border-radius:3px;background:#d32f2f;border:0;box-shadow:none}
+.tj-eu{position:absolute;left:62px;top:226px;font-size:30px;line-height:1}.tj-dog{position:absolute;left:92px;top:244px;font-size:20px;line-height:1}
+.tj-atira{left:50%;transform:translateX(-50%);bottom:8px;width:50px;height:50px;border-radius:50%;background:linear-gradient(#ffd45a,#f08a14);border-color:#fff3c4;font-size:10px;color:#5a2a05}
+.tj-mun{left:18px;bottom:12px;width:38px;height:38px;border-radius:50%;font-size:17px}
+.tj-n{position:absolute;z-index:2;width:17px;height:17px;border-radius:50%;background:var(--or);color:#fff;font:400 11px/17px var(--tt);text-align:center;box-shadow:0 0 0 2px #fff}
+.tj-leg{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.25;color:var(--mut);font-weight:500;min-width:0}
+.tj-leg b{display:inline-block;width:18px;height:18px;margin-right:6px;border-radius:50%;background:var(--or);color:#fff;text-align:center;font:400 12px/18px var(--tt);vertical-align:1px}
+.tj-leg i{font-style:normal;color:var(--ink);font-weight:700}
 .trocas{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 6px}
 .troca{font-weight:700;font-size:16px;color:var(--ink);background:var(--bg2);border:2px solid var(--line);border-radius:12px;padding:10px;cursor:pointer}
 .troca.on{background:var(--or);border-color:var(--or2);color:#fff}
@@ -186,9 +205,32 @@ body.so-gratis .op.gratis .foto{height:92px}
   <section class="tela" id="vComo">
     <div class="rolagem"><div>
       <h2>Como Jogar</h2>
-      <div class="passo"><b>1</b><div><h4>Escolha um parque e baixe</h4><p>Toque num dos 5 parques no mapa e em <b>Baixar o parque</b> (cerca de 12 MB).</p></div></div>
+      <div class="passo"><b>1</b><div><h4>Escolha um parque e baixe</h4><p>Toque num dos parques no mapa e em <b>Baixar o parque</b> (cerca de 12 MB).</p></div></div>
       <div class="passo"><b>2</b><div><h4>No parque, toque em Jogar</h4><p>Ative o GPS e a bússola. A largada pode ser em qualquer lugar do parque.</p></div></div>
-      <div class="passo"><b>3</b><div><h4>Atravesse o portal</h4><p>Siga a linha, resolva os enigmas e abra o baú. No fim, conte o que achou.</p></div></div>
+      <div class="passo"><b>3</b><div><h4>No jogo</h4><p>Siga a linha, resolva os enigmas e abra o baú. No fim, conte o que achou.</p>
+      </div></div>
+      <div class="tj" aria-label="A tela do jogo e o que cada botão faz">
+        <div class="tj-tela" aria-hidden="true">
+          <div class="tj-i tj-ban">🎯 Padaria do Pipo · 58 m</div>
+          <div class="tj-i tj-c" style="top:36px">🎯</div><div class="tj-i tj-c" style="top:72px">📓</div><div class="tj-i tj-c" style="top:108px">🌿</div><div class="tj-i tj-c" style="top:144px;color:#d32f2f;border-color:#d32f2f">✚</div>
+          <div class="tj-i tj-q" style="top:36px">📍</div><div class="tj-i tj-q" style="top:64px">+</div><div class="tj-i tj-q" style="top:92px">−</div><div class="tj-i tj-q" style="top:120px">🛰</div><div class="tj-i tj-q" style="top:148px">↕</div>
+          <div class="tj-i tj-en"></div><div class="tj-eu">🧒</div><div class="tj-dog">🐶</div>
+          <div class="tj-i tj-mun">🌿</div><div class="tj-i tj-atira">ATIRAR</div>
+          <span class="tj-n" style="left:3px;top:8px">1</span><span class="tj-n" style="left:34px;top:30px">2</span><span class="tj-n" style="left:34px;top:66px">3</span><span class="tj-n" style="left:34px;top:102px">4</span><span class="tj-n" style="left:34px;top:138px">5</span><span class="tj-n" style="left:100px;top:213px">6</span><span class="tj-n" style="left:122px;top:90px">7</span><span class="tj-n" style="left:14px;top:282px">8</span><span class="tj-n" style="left:112px;top:276px">9</span>
+        </div>
+        <ol class="tj-leg">
+          <li><b>1</b><i>Destino:</i> o próximo ponto e a distância até ele.</li>
+          <li><b>2</b><i>Pontos:</i> quantos você já visitou.</li>
+          <li><b>3</b><i>Caderno:</i> as pistas que você já achou.</li>
+          <li><b>4</b><i>Mamona:</i> munição. Toque para ver o caminho até a mais próxima.</li>
+          <li><b>5</b><i>Cura:</i> toque para ver o caminho até a tenda de cura.</li>
+          <li><b>6</b><i>Energia:</i> a barrinha vermelha acima do Mineu.</li>
+          <li><b>7</b><i>Mapa:</i> GPS e bússola, aproximar, afastar, satélite e inclinação.</li>
+          <li><b>8</b><i>Munição:</i> troca entre as pedras e as mamonas.</li>
+          <li><b>9</b><i>Atirar:</i> lança a munição com o estilingue.</li>
+        </ol>
+      </div>
+
       <div class="caixa"><h4>Segurança em primeiro lugar</h4><p>Criança sempre acompanhada de um adulto. Olhe por onde anda e não atravesse ruas olhando para a tela. Se um ponto parecer perigoso, não vá.</p></div>
       <div class="caixa"><h4>Convide outra família</h4><div class="qrlinha"><img src="qr-jogo.svg" alt="QR Code do Multiverso MGO" width="140" height="140"><p>Mostre este QR Code para outra pessoa. Ela aponta a câmera do celular e o jogo abre direto no navegador.</p></div></div>
       <p class="nota nota-legal"><a href="/privacidade">Privacidade</a> · <a href="/termos">Termos de uso</a></p>

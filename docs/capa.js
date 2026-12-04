@@ -46,7 +46,7 @@
     setTimeout(function () { enquadrar(); medir(); }, 250); setTimeout(function () { enquadrar(); medir(); }, 1200); // reconfere depois que a janela assenta
   }
 
-  var DESCE_FRASE = 62; // celular em pe: so a frase desce (fica por cima da imagem); a imagem NAO muda de lugar
+  var DESCE_FRASE = 50; // celular em pe: so a frase desce (fica por cima da imagem); a imagem NAO muda de lugar
   var fraseCache = 0;
   function alturaFrase(padrao) { var f = capa && capa.querySelector(".c-frase"); if (f && f.offsetHeight > 0) fraseCache = f.offsetHeight; return fraseCache || padrao; }
   var reservaCache = 0;
