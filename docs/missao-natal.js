@@ -1,4 +1,4 @@
-// BLOCO missaoNatal (ver blocos/blocos.json) — MISSAO DE NATAL v3 (roteiro: 08-App/Missao-de-Natal-Roteiro.md). So liga com ?missao=natal nos PARQUES (combate); sem o parametro NAO faz nada.
+// BLOCO missaoNatal (ver blocos/blocos.json) — MISSAO DE NATAL v3 (roteiro: 08-App/Missao-de-Natal-Roteiro.md). Liga SEMPRE nos PARQUES (o modo antigo ?missao=combate foi apagado em 04/12).
 // 10 pontos em sequencia: 4 CASAS de duendes (enigmas com dicas) + 5 PASSAGENS (mini-missoes) + o BAU (ponto 10, bloco bauFinal). Cada ponto tem um marcador 3D de Natal (blocos/natal-props.js).
 // As 4 casas entregam 4 BILHETES = 4 pistas do cofre (3 digitos, regra das colunas, resposta unica: gerador do bloco missaoEnigma). A senha se descobre juntando as pistas e e digitada no bau.
 // Substitui window.MGO_MISSAO (mesma API que o bauFinal usa) quando ativo; se o percurso nao tiver 10 pontos, devolve o comando ao bloco missaoEnigma.
@@ -6,9 +6,9 @@
 import * as THREE from 'three';
 import * as PR from './natal-props.js';
 
-const Q = new URLSearchParams(location.search), NATAL = Q.get('missao') !== 'combate';
+const Q = new URLSearchParams(location.search), NATAL = true; /* o modo antigo (?missao=combate: so monstros, sem a historia) foi APAGADO a pedido do Marcio em 04/12: o parametro nao faz mais nada */
 const ENIGMA = window.MGO_MISSAO; // API do bloco missaoEnigma (usamos so o gerador de cofre)
-if (NATAL) iniciarBloco(); else window.MGO_MISSAO = null;
+iniciarBloco();
 
 function iniciarBloco() {
   // ?dev=1 = TESTE DE CASA: o jogo monta o percurso no Parcao (?teste=1), ignora o GPS de verdade e mostra um painel para pular de ponto em ponto
