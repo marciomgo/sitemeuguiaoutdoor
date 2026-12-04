@@ -481,6 +481,7 @@ function tiroDoMineu() {
   var t0 = performance.now();
   var dist = alvo ? metrosAte(alvo.lat, alvo.lng).d : ALCANCE_TIRO_M;
   var dur = Math.max(550, Math.min(1100, dist * 28)); // mais longe, mais tempo de voo
+  if (tipo === 'normal' && window.MGO_ICONE_MUNICAO) dur *= 0.7; // mamona (parques): voa ~30% mais rapido que a pedra
   var altIni = iniY, altFim = alvo ? (alvo.chefao ? 40 : 22) : 0, arco = 30 + dist;
   (function voo(agora) {
     var t = Math.min(1, (agora - t0) / dur);
