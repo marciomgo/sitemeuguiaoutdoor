@@ -30,7 +30,7 @@
     const e = document.createElement('div'); e.className = 'nt-cao'; e.style.zIndex = 99999;
     const imgs = {}; Object.keys(QUADROS).forEach((k) => { const im = document.createElement('img'); im.alt = k.indexOf('senta') === 0 ? '' : 'Donzito'; if (k.indexOf('senta') !== 0) im.className = 'em-pe'; im.src = 'natal/' + QUADROS[k] + '.png'; im.style.display = k === 'parado' ? '' : 'none'; e.appendChild(im); imgs[k] = im; });
     const mk = new maplibregl.Marker({ element: e, anchor: 'bottom', pitchAlignment: 'viewport', rotationAlignment: 'viewport' }).setLngLat([POS.lng, POS.lat]).addTo(mapa);
-    const c = { el: e, mk, imgs, lat: null, lng: null, antes: 0, atual: 'parado', passo: 0, h: 0, quieto: 9 }; // quieto = ha quantos segundos esta parado
+    const c = window.MGO_CAO = { el: e, mk, imgs, lat: null, lng: null, antes: 0, atual: 'parado', passo: 0, h: 0, quieto: 9 }; // quieto = ha quantos segundos esta parado
     (function quadro(agora) {
       try {
         const liga = typeof jogoIniciado !== 'undefined' && jogoIniciado && !(typeof satelite !== 'undefined' && satelite);

@@ -263,10 +263,24 @@ function iniciarBloco() {
       document.getElementById('ntOk').onclick = () => { if (r.id === 'taberna') { try { vidaMineu = 100; pintaVidaMineu(); } catch (e) {} } som('ok'); fecharTela(); avancar(i); };
     });
   }
+  // Tudo que o jogo espalha em volta de um ponto (luzinhas da arvore, enfeites) tem que cair DENTRO DA AREA VERDE do parque (DADOS.arena.segura), nunca fora dele.
+  function naVerde(lat, lng, monstro) { // monstro=true: zona dos monstros (10 m do perimetro); senao o verde inteiro (4 m)
+    const g = DADOS.arena && (monstro ? (DADOS.arena.seguraMonstros || DADOS.arena.segura) : DADOS.arena.segura); if (!g) return true;
+    const polys = g.type === 'Polygon' ? [g.coordinates] : g.coordinates;
+    const dentro = (r) => { let d = false; for (let a = 0, b = r.length - 1; a < r.length; b = a++) { const xi = r[a][0], yi = r[a][1], xj = r[b][0], yj = r[b][1]; if (((yi > lat) !== (yj > lat)) && (lng < (xj - xi) * (lat - yi) / (yj - yi) + xi)) d = !d; } return d; };
+    return polys.some((pl) => dentro(pl[0]) && !pl.slice(1).some(dentro));
+  }
+  function deslocarNoVerde(lat, lng, dMin, dMax, ang0, monstro) { // sorteia um lugar a dMin..dMax m do ponto que esteja no verde; se o ponto estiver colado na borda, tenta mais perto
+    for (let faixa = 0; faixa < 3; faixa++) {
+      const a = faixa === 0 ? dMin : faixa === 1 ? Math.min(dMin, 6) : 2, b = faixa === 0 ? dMax : faixa === 1 ? Math.min(dMax, 12) : 5;
+      for (let t = 0; t < 40; t++) { const q = deslocar(lat, lng, a + Math.random() * (b - a), ang0 + t * 37 + Math.random() * 20); if (naVerde(q.lat, q.lng, monstro)) return q; }
+    }
+    return { lat, lng };
+  }
   function passagemArvore(r, i) {
     if (M.luzes && M.luzes.idx === i) { fecharTela(); return; }
     const p = M.pontos[i], luzes = [];
-    for (let k = 0; k < 3; k++) { const q = deslocar(p.lat, p.lng, 12 + Math.random() * 10, k * 120 + Math.random() * 60); const o = PR.luzinha([0xffd54f, 0xff5252, 0x4fc3f7][k]); o.scale.setScalar(1.6); o.userData.pos = q; if (M.cena) M.cena.add(o); luzes.push({ lat: q.lat, lng: q.lng, obj: o, pega: false }); }
+    for (let k = 0; k < 3; k++) { const q = deslocarNoVerde(p.lat, p.lng, 12, 22, k * 120 + Math.random() * 60); const o = PR.luzinha([0xffd54f, 0xff5252, 0x4fc3f7][k]); o.scale.setScalar(1.6); o.userData.pos = q; if (M.cena) M.cena.add(o); luzes.push({ lat: q.lat, lng: q.lng, obj: o, pega: false }); }
     M.luzes = { idx: i, lista: luzes, n: 0 };
     mostrarTela(cabecalho(r, '') + '<h2 class="nt-h">A árvore está apagada!</h2><p class="nt-p">Sem as luzinhas, a árvore de Natal do parque não acende. Procure as <b>3 luzinhas ⭐</b> espalhadas aqui perto e volte à árvore!</p><div class="ms-bts"><button class="ms-bt ms-ok" type="button" id="ntOk">Procurar as luzinhas</button></div>', () => {
       document.getElementById('ntOk').onclick = () => { fecharTela(); msg('Pegue as 3 luzinhas brilhantes perto da árvore!', 4500); };
@@ -292,7 +306,7 @@ function iniciarBloco() {
   function prepararMonstros(pontos) {
     inimigos.forEach((e) => { if (e.final) { e._pt = pontos.length - 1; return; } let k = 0, md = 1e9; pontos.forEach((p, i) => { const d = distM(e, p); if (d < md) { md = d; k = i; } }); e._pt = k; });
     // mini dragoes laranja: 3 no jogo todo, 2 pedradas cada (vida 10), mordida igual a dos outros monstros e um foguinho
-    [1, 3, 5].forEach((k, n) => { const p = pontos[k]; if (!p) return; const q = deslocar(p.lat, p.lng, 13, 60 + n * 130); novoInimigo(q.lat, q.lng, 'p-zumbi', '🐲', 10); const e = inimigos[inimigos.length - 1]; e.mini = true; e._pt = k; });
+    [1, 3, 5].forEach((k, n) => { const p = pontos[k]; if (!p) return; const q = deslocarNoVerde(p.lat, p.lng, 11, 15, 60 + n * 130, true); novoInimigo(q.lat, q.lng, 'p-zumbi', '🐲', 10); const e = inimigos[inimigos.length - 1]; e.mini = true; e._pt = k; });
     return inimigos.slice();
   }
   function mostrarMonstros(idx) {
@@ -319,11 +333,11 @@ function iniciarBloco() {
       const base = pontoNaRota(rota, Math.max(0.05, Math.min(0.95, f + df)));
       for (const d of [9, 13, 17, 22, 28, 5]) for (const lado of [90, -90, 45, -45, 135, -135]) {
         const q = afastar(deslocar(base.lat, base.lng, d, (base.rumo || 0) + lado)); let livre = true; try { livre = livreDeConstrucao(q.lat, q.lng) && !naAgua(q.lat, q.lng); } catch (e) {}
-        if (livre && noParque(q) && ocupados.every((o) => distM(q, o) >= folga)) return q;
+        if (livre && noParque(q) && naVerde(q.lat, q.lng) && ocupados.every((o) => distM(q, o) >= folga)) return q;
       }
     }
     // ultimo recurso: ao lado de um ponto do percurso (os pontos estao sempre dentro do parque)
-    const p = rota[Math.round((rota.length - 1) * f)]; for (let a = 0; a < 360; a += 30) { const q = deslocar(p.lat, p.lng, 10, a); if (noParque(q)) return q; }
+    const p = rota[Math.round((rota.length - 1) * f)]; for (let a = 0; a < 360; a += 30) { const q = deslocar(p.lat, p.lng, 10, a); if (noParque(q) && naVerde(q.lat, q.lng)) return q; }
     return { lat: p.lat, lng: p.lng };
   }
   function criarEstacoes(Mp) {
@@ -579,7 +593,7 @@ function iniciarBloco() {
     // enfeites espalhados no caminho (nao sao pontos): boneco de neve perto da arvore, trenó perto da taberna, presentes na oficina
     const dec = [[5, () => PR.treno(), 7, 130], [1, () => PR.boneco(), 6, -60], [2, () => PR.presente(0xd7263d, 0xffffff), 5, 40], [2, () => PR.presente(0x2f8f4e, 0xd7263d), 5.5, 110]];
     const decs = [];
-    dec.forEach(([i, f, dist, ang]) => { const o = f(); o.scale.setScalar(ESC * 0.9); const base = i < 0 ? portalPos : pontos[i]; const q = deslocar(base.lat, base.lng, dist, ang); o.userData = { i, lat: q.lat, lng: q.lng }; o.visible = false; cena.add(o); decs.push(o); });
+    dec.forEach(([i, f, dist, ang]) => { const o = f(); o.scale.setScalar(ESC * 0.9); const base = i < 0 ? portalPos : pontos[i]; const q = deslocarNoVerde(base.lat, base.lng, dist * 0.8, dist * 1.2, ang); o.userData = { i, lat: q.lat, lng: q.lng }; o.visible = false; cena.add(o); decs.push(o); });
     return { cena, props, grupos, decs, portal };
   }
   function camada(Mp) {

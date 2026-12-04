@@ -24,7 +24,20 @@ function textura(src) {
 }
 const corposDoMineu = () => [].slice.call(elMineu.querySelectorAll('.corpo'));
 function esconderCorpoDOM(esconde) { corposDoMineu().forEach((c) => { c.style.visibility = esconde ? 'hidden' : ''; }); }
-function desligar(e) { if (falhou) return; falhou = true; ativo = false; console.error('[mineu3d] desligado, voltando ao Mineu de DOM:', e); try { esconderCorpoDOM(false); } catch (x) {} }
+// DONZITO (companheiro.js): mesma ideia. O cachorro de DOM fica invisivel e a MESMA imagem e desenhada aqui, com a profundidade do lugar onde ele esta no mundo.
+const imgsDoCao = () => { const c = window.MGO_CAO; return c && c.imgs ? Object.keys(c.imgs).map((k) => c.imgs[k]) : []; };
+let caoEscondido = false;
+function esconderCaoDOM(esconde) { imgsDoCao().forEach((im) => { im.style.visibility = esconde ? 'hidden' : ''; }); caoEscondido = esconde; }
+function desligar(e) { if (falhou) return; falhou = true; ativo = false; console.error('[mineu3d] desligado, voltando ao Mineu de DOM:', e); try { esconderCorpoDOM(false); esconderCaoDOM(false); } catch (x) {} }
+// a imagem do Donzito que esta na tela agora, ja no tamanho/posicao em que o navegador a desenha (object-fit: contain, colada embaixo, centrada)
+function imagemDoCao(cv) {
+  const c = window.MGO_CAO; if (!c || !c.imgs || !c.el || c.el.style.visibility === 'hidden') return null;
+  const im = c.imgs[c.atual]; if (!im || !im.naturalWidth) return null;
+  const r = im.getBoundingClientRect(), bw = r.right - r.left, bh = r.bottom - r.top; if (bw < 4 || bh < 4) return null;
+  const k = Math.min(bw / im.naturalWidth, bh / im.naturalHeight), dw = im.naturalWidth * k, dh = im.naturalHeight * k;
+  const x0 = r.left - cv.left + (bw - dw) / 2, y1 = r.bottom - cv.top;
+  return { src: im.currentSrc || im.src, x0, y0: y1 - dh, x1: x0 + dw, y1 };
+}
 
 function retDe(e, cv) { const r = e.getBoundingClientRect(); return { x0: r.left - cv.left, y0: r.top - cv.top, x1: r.right - cv.left, y1: r.bottom - cv.top }; }
 // escolhe a imagem que o jogo esta mostrando AGORA (base, andar, estilingue ou golpe) e calcula o pedaco visivel dela
@@ -53,13 +66,34 @@ const camada = {
     try {
       const canvas = this.map.getCanvas(), cv = canvas.getBoundingClientRect(), W = canvas.clientWidth, H = canvas.clientHeight;
       if (!ativo) { esconderCorpoDOM(true); ativo = true; }
-      const v = imagemVisivel(cv); if (!v) return;
-      const tex = textura(v.src); if (!tex) { esconderCorpoDOM(false); ativo = false; return; } // textura ainda carregando: mostra o de DOM nesse instante
-      // profundidade do Mineu = a do tronco dele (mesma matriz dos outros blocos; origem do mundo = o jogador)
+      const v = imagemVisivel(cv);
       const mc = maplibregl.MercatorCoordinate.fromLngLat([POS.lng, POS.lat], 0), s = mc.meterInMercatorCoordinateUnits();
       const m = new THREE.Matrix4().fromArray(args.defaultProjectionData.mainMatrix);
       const l = new THREE.Matrix4().makeTranslation(mc.x, mc.y, mc.z).scale(new THREE.Vector3(s, -s, s)).multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2));
-      const M = m.multiply(l).elements, y = ALTURA_PROFUNDIDADE_M;
+      const M = m.multiply(l).elements; // origem do mundo = o jogador; x = leste, y = altura, z = sul
+      this.renderer.resetState();
+      // ---- Donzito (desenhado primeiro ou depois tanto faz: os dois escrevem profundidade)
+      const vc = imagemDoCao(cv);
+      if (vc) {
+        const tc = textura(vc.src);
+        if (!tc) { if (caoEscondido) esconderCaoDOM(false); }
+        else {
+          if (!caoEscondido) esconderCaoDOM(true);
+          const c = window.MGO_CAO, cosL = Math.cos(POS.lat * Math.PI / 180);
+          const ex = (c.lng - POS.lng) * 111320 * cosL, nz = -(c.lat - POS.lat) * 111320, yy = 0.4;
+          const cz = M[2] * ex + M[6] * yy + M[10] * nz + M[14], cw = M[3] * ex + M[7] * yy + M[11] * nz + M[15];
+          material.uniforms.uMap.value = tc;
+          material.uniforms.uRect.value.set((vc.x0 / W) * 2 - 1, 1 - (vc.y0 / H) * 2, (vc.x1 / W) * 2 - 1, 1 - (vc.y1 / H) * 2);
+          material.uniforms.uUV.value.set(0, 1, 1, 0);
+          material.uniforms.uZ.value = cz / cw - BIAS_Z; material.uniforms.uFade.value = 0;
+          this.renderer.render(cena, camera);
+          this.map.triggerRepaint();
+        }
+      } else if (caoEscondido && !(window.MGO_CAO && window.MGO_CAO.el && window.MGO_CAO.el.style.visibility === 'hidden')) esconderCaoDOM(false);
+      if (!v) return;
+      const tex = textura(v.src); if (!tex) { esconderCorpoDOM(false); ativo = false; return; } // textura ainda carregando: mostra o de DOM nesse instante
+      // profundidade do Mineu = a do tronco dele (mesma matriz dos outros blocos; origem do mundo = o jogador)
+      const y = ALTURA_PROFUNDIDADE_M;
       const cz = M[6] * y + M[14], cw = M[7] * y + M[15]; // z e w (coordenadas de recorte) do ponto (0, y, 0)
       const z = cz / cw - BIAS_Z;
       const iw = v.ir.x1 - v.ir.x0, ih = v.ir.y1 - v.ir.y0;
@@ -67,7 +101,6 @@ const camada = {
       material.uniforms.uRect.value.set((v.vx0 / W) * 2 - 1, 1 - (v.vy0 / H) * 2, (v.vx1 / W) * 2 - 1, 1 - (v.vy1 / H) * 2);
       material.uniforms.uUV.value.set((v.vx0 - v.ir.x0) / iw, 1 - (v.vy0 - v.ir.y0) / ih, (v.vx1 - v.ir.x0) / iw, 1 - (v.vy1 - v.ir.y0) / ih);
       material.uniforms.uZ.value = z; material.uniforms.uFade.value = v.fade;
-      this.renderer.resetState();
       this.renderer.render(cena, camera);
       this.map.triggerRepaint();
     } catch (e) { desligar(e); }

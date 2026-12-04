@@ -63,7 +63,7 @@
   esvaziar();
 
   // ---------- a tela de perguntas (sem "agora nao") ----------
-  var PROBLEMAS = [['travou', 'O jogo travou'], ['mapa', 'O mapa demorou'], ['monstros', 'Não achei os monstros'], ['gps', 'O GPS errou'], ['botoes', 'Os botões'], ['nada', 'Nada, foi tudo bem']];
+  var PROBLEMAS = [['travou', 'O jogo travou'], ['mapa', 'O mapa demorou'], ['monstros', 'Não achei os monstros'], ['gps', 'O GPS errou'], ['nada', 'Nada, foi tudo bem']];
   var CARAS = { gostou: [['1', '😞', 'Não'], ['2', '😐', 'Mais ou menos'], ['3', '😍', 'Sim!']], dificuldade: [['1', '😴', 'Fácil'], ['2', '🙂', 'Médio'], ['3', '😰', 'Difícil']] };
   var caixa = null, resp = {};
   function caras(chave) { return '<div class="pq-linha" data-chave="' + chave + '">' + CARAS[chave].map(function (c) { return '<button type="button" class="pq-cara" data-v="' + c[0] + '"><span>' + c[1] + '</span><small>' + c[2] + '</small></button>'; }).join('') + '</div>'; }
