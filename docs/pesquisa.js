@@ -7,6 +7,22 @@
 (function pesquisa() {
   var ENDPOINT = 'https://www.meuguiaoutdoor.com.br/_functions/pesquisa', CHAVE_FILA = 'mgo-fila-pesquisa', CHAVE_ANON = 'mgo-anon', CHAVE_PENDENTE = 'mgo-pesquisa-pendente', MAX_FILA = 30, MIN_JOGO_S = 20;
   var tel = window.MGO_TELEMETRIA;
+  // Codigo do teste (vem da entrevista com pais: link ?t=CODIGO). Fica guardado no celular e o resultado da partida vai tambem para o painel das entrevistas.
+  var ENTREVISTA = 'https://entrevista.meuguiaoutdoor.com.br/api/teste', CHAVE_TESTE = 'mgo-teste';
+  var codigoTeste = null;
+  try {
+    var tUrl = (new URLSearchParams(location.search).get('t') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (tUrl.length === 6) localStorage.setItem(CHAVE_TESTE, tUrl);
+    codigoTeste = localStorage.getItem(CHAVE_TESTE);
+  } catch (e) {}
+  function avisarEntrevista(p, comBeacon) { // melhor esforco: se falhar, a pesquisa no Wix segue igual
+    if (!codigoTeste || !p) return;
+    var corpo = JSON.stringify({ t: codigoTeste, partidaId: p.partidaId, resultado: p.resultado, respostas: p.respostas, tecnico: p.tecnico, pagina: location.pathname });
+    try {
+      if (comBeacon && navigator.sendBeacon) { navigator.sendBeacon(ENTREVISTA, new Blob([corpo], { type: 'text/plain;charset=UTF-8' })); return; }
+      fetch(ENTREVISTA, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: corpo, keepalive: true }).catch(function () {});
+    } catch (e) {}
+  }
   function uuid() { try { return crypto.randomUUID(); } catch (e) { return 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); } }
   var partidaId = uuid(), anonId = null, iniciou = false, terminou = false, aberto = false;
   try { anonId = localStorage.getItem(CHAVE_ANON) || (localStorage.setItem(CHAVE_ANON, uuid()), localStorage.getItem(CHAVE_ANON)); } catch (e) { anonId = null; }
@@ -22,6 +38,7 @@
       var f = lerFila();
       for (var i = 0; i < f.length; i++) {
         try {
+          avisarEntrevista(f[i]);
           var r = await fetch(ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify(f[i]), keepalive: true });
           if (r.ok) { gravarFila(lerFila().filter(function (x) { return !(x.partidaId === f[i].partidaId && x.enviadoEm === f[i].enviadoEm); })); }
           else if (r.status === 400) { gravarFila(lerFila().filter(function (x) { return x.partidaId !== f[i].partidaId; })); } // servidor recusou o formato: nao adianta repetir
@@ -36,6 +53,7 @@
     if (!iniciou) return; // nao houve partida
     var p = montar(resultado, respostas); empilhar(p);
     if (comBeacon && navigator.sendBeacon) { try { navigator.sendBeacon(ENDPOINT, new Blob([JSON.stringify(p)], { type: 'text/plain;charset=UTF-8' })); } catch (e) {} }
+    if (comBeacon) avisarEntrevista(p, true);
     esvaziar();
   }
 
