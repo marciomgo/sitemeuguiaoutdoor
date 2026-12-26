@@ -101,7 +101,7 @@ import { tendaHospital, mamoneira } from '../natal-props.js';
 import { clone as clonaEsqueleto } from 'three/addons/utils/SkeletonUtils.js';
 
 const $ = (id) => document.getElementById(id);
-const OLHO = 1.35, /* celular na altura do peito */ CHEGOU_M = 6;
+const OLHO = 1.45, /* celular na altura do peito */ CHEGOU_M = 6;
 const CASA = { lat: -30.0598501, lng: -51.1684861 };
 const PONTOS_CASA = [[-30.0595556, -51.1684267], [-30.059922, -51.168164], [-30.0597871, -51.1688498], [-30.0601378, -51.1686004]];
 const metros = (o, lat, lng) => [(lng - o.lng) * 111320 * Math.cos(o.lat * Math.PI / 180), -(lat - o.lat) * 110574];
