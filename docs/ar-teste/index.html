@@ -32,7 +32,7 @@
   #respostas { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
   #respostas button { flex: 1; font: 700 15px system-ui; border: 0; border-radius: 999px; padding: 11px 14px; background: #1f7a45; color: #fff; }
   #municao { left: 10px; top: calc(84px + env(safe-area-inset-top)); display: none; font-weight: 800; font-size: 12px; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 11px; }
-  #desempenho { position: fixed; left: 10px; top: calc(114px + env(safe-area-inset-top)); z-index: 4; display: none; text-align: left; font: 700 10px/1.35 system-ui; border: 0; border-radius: 11px; padding: 4px 8px; background: rgba(12,20,30,.74); color: #fff; touch-action: manipulation; }
+  #desempenho { position: fixed; left: 10px; top: calc(114px + env(safe-area-inset-top)); z-index: 4; display: none; text-align: left; font: 700 10px/1.35 system-ui; border-radius: 11px; padding: 4px 8px; }
   #desempenho b { display: block; font-size: 15px; font-variant-numeric: tabular-nums; }
   #municao img { width: 15px; height: 15px; border-radius: 50%; }
   #rumos { position: fixed; left: 10px; bottom: calc(24px + env(safe-area-inset-bottom)); z-index: 4; display: none; flex-direction: column; gap: 8px; }
@@ -40,9 +40,6 @@
   #rumos button i { font-style: normal; font-size: 16px; line-height: 1; pointer-events: none; }
   #rumos button img { width: 20px; height: 20px; pointer-events: none; }
   #rumos button.sel { border-color: var(--cor); box-shadow: 0 0 0 2px var(--cor), 0 3px 8px rgba(0,0,0,.4); }
-  #caixas { position: fixed; inset: 0; z-index: 1; width: 100%; height: 100%; pointer-events: none; display: none; }
-  #carros { position: fixed; right: 12px; top: calc(196px + env(safe-area-inset-top)); z-index: 4; display: none; font: 800 10px system-ui; border: 2px solid transparent; border-radius: 999px; padding: 5px 10px; background: rgba(12,20,30,.74); color: #fff; touch-action: manipulation; }
-  #carros[aria-pressed="true"] { border-color: #ff9d3b; background: #8a4f12; }
   #paredes { position: fixed; right: 12px; top: calc(166px + env(safe-area-inset-top)); z-index: 4; display: none; font: 800 10px system-ui; border: 2px solid transparent; border-radius: 999px; padding: 5px 10px; background: rgba(12,20,30,.74); color: #fff; touch-action: manipulation; }
   #paredes[aria-pressed="true"] { border-color: #4aa3ff; background: #1c4f86; }
   #cortina { position: fixed; inset: 0; z-index: 8; background: #000; opacity: 0; pointer-events: none; transition: opacity .3s; }
@@ -66,15 +63,13 @@
 <canvas id="radar"></canvas>
 <div class="chip" id="vidas"></div>
 <div class="chip" id="municao"><img src="../natal/mamona.png" alt="Mamonas"><span></span></div>
-<button id="desempenho" type="button"><b>-- q/s</b><span></span></button>
+<div class="chip" id="desempenho"><b>-- q/s</b><span></span></div>
 <div id="rumos">
   <button type="button" data-rumo="ponto" style="--cor:#ffd23f" class="sel"><i>🎯</i>Ponto</button>
   <button type="button" data-rumo="cura" style="--cor:#4fd86a"><i style="color:#1f9e45">✚</i>Cura</button>
   <button type="button" data-rumo="mamona" style="--cor:#ff9d3b"><img src="../natal/mamona.png" alt="">Mamona</button>
 </div>
 <button id="paredes" type="button" aria-pressed="false">Ver paredes</button>
-<button id="carros" type="button" aria-pressed="false">Ver carros</button>
-<canvas id="caixas"></canvas>
 <div id="dano"></div>
 <button id="entrar" class="bt-jogo" type="button">⛺ Entrar na tenda</button>
 <button id="sair" class="bt-jogo" type="button">Sair da tenda</button>
@@ -110,7 +105,6 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { tendaHospital, mamoneira } from '../natal-props.js';
 import { criaPredios } from './predios.js';
-import { criaReconhecedor } from './objetos.js';
 import { clone as clonaEsqueleto } from 'three/addons/utils/SkeletonUtils.js';
 
 const $ = (id) => document.getElementById(id);
@@ -133,10 +127,7 @@ const corteChao = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 const cena = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(66, 1, 0.1, 600);
 cena.add(new THREE.HemisphereLight(0xffffff, 0x445533, 2.4));
-const predios = criaPredios(cena, arrumaLugares, (x, z) => carros.ocupado(x, z));
-const carros = criaReconhecedor(camera, desviaDoCarro);
-let verCarros = false;
-$('carros').addEventListener('click', () => { verCarros = !verCarros; $('carros').setAttribute('aria-pressed', verCarros); $('caixas').style.display = verCarros ? 'block' : 'none'; });
+const predios = criaPredios(cena, arrumaLugares);
 $('paredes').addEventListener('click', () => { const sim = $('paredes').getAttribute('aria-pressed') !== 'true'; $('paredes').setAttribute('aria-pressed', sim); predios.mostra(sim); });
 
 const liso = (cor, op) => new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide });
@@ -489,7 +480,7 @@ function andaBichos(dt, t) {
     if (d > 35) return nasce(b); // ficou muito para trás: volta mais perto
     b.obj.rotation.y = Math.atan2(dx, dz); // de frente para você
     let y = tipo.voo;
-    predios.anda(b.pos, dx, dz, tipo.vel * dt);
+    predios.anda(b.pos, dx, dz, tipo.vel * dt, .9);
     if (tipo.voo) y += Math.sin(t * 3) * .15;
     if (d < tipo.contato) { recolhe(b, 9); levaDano(); return; }
     b.obj.position.set(b.pos.x, y, b.pos.y); b.sombra.position.set(b.pos.x, .011, b.pos.y);
@@ -516,31 +507,25 @@ let tendaPos = null, tendaObj = null, mamonaObj = null, dentro = false;
 function poeTenda() {
   camera.getWorldDirection(vFrente);
   const a = Math.atan2(vFrente.z, vFrente.x) - .42; // um pouco à esquerda de onde você está olhando
-  tendaPos = predios.lugarLivre(eu, a, 8);
+  tendaPos = predios.lugarLivre(eu, a, 8, 3.2);
   const t = tendaObj = tendaHospital(); t.position.set(tendaPos.x, 0, tendaPos.y); t.rotation.y = Math.atan2(eu.x - tendaPos.x, eu.y - tendaPos.y); // porta virada para você
   const sombra = new THREE.Mesh(new THREE.CircleGeometry(2.5, 40), liso(0x000000, .34)); sombra.rotation.x = -Math.PI / 2; sombra.position.y = .008; t.add(sombra);
   cena.add(t);
   poeMamoneira();
 }
 
+const folgaDe = (obj) => obj === tendaObj ? 3.2 : 2;
 function mudaLugar(pos, obj) {
-  pos.copy(predios.lugarLivre(eu, Math.atan2(pos.y - eu.y, pos.x - eu.x), Math.max(7, pos.distanceTo(eu))));
-  if (!obj) return;
+  pos.copy(predios.lugarLivre(eu, Math.atan2(pos.y - eu.y, pos.x - eu.x), Math.max(7, pos.distanceTo(eu)), folgaDe(obj)));
   obj.position.set(pos.x, 0, pos.y);
   if (obj === tendaObj) obj.rotation.y = Math.atan2(eu.x - pos.x, eu.y - pos.y);
 }
-function desviaDoCarro(m) {
-  const emCima = (p) => p && Math.hypot(p.x - m.x, p.y - m.z) < m.tipo.raio + 1;
-  if (emCima(tendaPos)) mudaLugar(tendaPos, tendaObj);
-  if (emCima(mamonaPos)) mudaLugar(mamonaPos, mamonaObj);
-  if (emCima(alvo) && alvo.distanceTo(eu) > CHEGOU_M + 3) mudaLugar(alvo);
-}
-
 // o mapa das construções chegou: tira de dentro ou de trás delas o que já estava colocado
 function arrumaLugares() {
+  predios.seguraFora(eu);
   if (alvo) predios.tiraDaRua(predios.paraFora(alvo), eu);
   [[tendaPos, tendaObj], [mamonaPos, mamonaObj]].forEach(([pos, obj]) => {
-    if (pos && (predios.noPredio(pos.x, pos.y, 1.2) || predios.naRua(pos.x, pos.y, 1) || predios.tampado(eu, pos.x, pos.y))) mudaLugar(pos, obj);
+    if (pos && (predios.noPredio(pos.x, pos.y, folgaDe(obj)) || predios.naRua(pos.x, pos.y, 1) || predios.tampado(eu, pos.x, pos.y))) mudaLugar(pos, obj);
   });
   bichos.forEach((b) => { if (b.vivo && predios.noPredio(b.pos.x, b.pos.y)) recolhe(b, 1); });
   pequenos.forEach((b) => { if (b.vivo && predios.noPredio(b.pos.x, b.pos.y)) recolhePequeno(b, 1); });
@@ -625,8 +610,8 @@ function avisoSala(texto, volta) {
 }
 function cortina(depois) { $('cortina').style.opacity = 1; setTimeout(() => { depois(); $('cortina').style.opacity = 0; }, 320); }
 function mostraParque(sim) {
-  ['radar', 'mira', 'estado', 'paredes', 'carros', 'desempenho'].forEach((id) => { $(id).style.display = sim ? '' : 'none'; });
-  if (sim) { $('radar').style.display = $('mira').style.display = $('paredes').style.display = $('carros').style.display = $('desempenho').style.display = 'block'; $('caixas').style.display = verCarros ? 'block' : 'none'; }
+  ['radar', 'mira', 'estado', 'paredes', 'desempenho'].forEach((id) => { $(id).style.display = sim ? '' : 'none'; });
+  if (sim) { $('radar').style.display = $('mira').style.display = $('paredes').style.display = $('desempenho').style.display = 'block'; }
   ['distancia', 'etiqueta'].forEach((id) => { if (!sim) $(id).style.display = 'none'; });
   $('andar').style.display = sim && teste ? 'block' : 'none';
 }
@@ -767,7 +752,7 @@ function pintaMunicao() { $('municao').lastElementChild.textContent = mamonas; }
 function poeMamoneira() {
   camera.getWorldDirection(vFrente);
   const a = Math.atan2(vFrente.z, vFrente.x) + .38; // um pouco à direita de onde você está olhando
-  mamonaPos = predios.lugarLivre(eu, a, 13);
+  mamonaPos = predios.lugarLivre(eu, a, 13, 2);
   const m = mamonaObj = mamoneira(); m.scale.setScalar(.8); m.position.set(mamonaPos.x, 0, mamonaPos.y);
   const sombra = new THREE.Mesh(new THREE.CircleGeometry(1.5, 32), liso(0x000000, .34)); sombra.rotation.x = -Math.PI / 2; sombra.position.y = .012; m.add(sombra);
   cena.add(m);
@@ -793,7 +778,6 @@ function desenhaRadar(fx, fz) {
     r2.fillStyle = cor; r2.beginPath(); r2.arc(Math.sin(a) * k, -Math.cos(a) * k, tam, 0, 7); r2.fill();
   };
   predios.desenha(r2, eu, frente, ALCANCE, R);
-  carros.desenha(r2, eu, frente, ALCANCE, R);
   const dst = destino();
   if (dst) { // linha tracejada até onde você está indo
     const dx = dst.x - eu.x, dz = dst.y - eu.y, a = Math.atan2(dz, dx) - frente, k = Math.min(Math.hypot(dx, dz) / ALCANCE, .92) * R;
@@ -827,18 +811,13 @@ $('cam').addEventListener('loadedmetadata', redimensiona); $('cam').addEventList
 
 const relogio = new THREE.Clock(), antes = new THREE.Vector2();
 let fase = 0, quadros = 0, desdeFps = performance.now(), fps = 0; // quadros por segundo: mede se o celular aguenta
-let segundos = 0, somaFps = 0, piorFps = 999, usaCarros = true;
+let segundos = 0, somaFps = 0, piorFps = 999;
 function mostraDesempenho() {
   const el = $('desempenho'), media = segundos > 5 ? Math.round(somaFps / (segundos - 5)) : 0;
   el.firstElementChild.textContent = fps + ' q/s';
   el.firstElementChild.style.color = fps >= 30 ? '#7ee787' : fps >= 20 ? '#ffd23f' : '#ff6b5e';
-  el.lastElementChild.textContent = '';
-  [media ? 'média ' + media + ' · pior ' + piorFps : 'medindo…', usaCarros ? (temCamera ? carros.estado() || 'carros: ligado' : 'sem câmera') : 'carros: desligado']
-    .forEach((linha, i) => { if (i) el.lastElementChild.appendChild(document.createElement('br')); el.lastElementChild.append(linha); });
+  el.lastElementChild.textContent = media ? 'média ' + media + ' · pior ' + piorFps : 'medindo…';
 }
-$('desempenho').addEventListener('click', () => { // tocar liga e desliga o reconhecimento, para comparar
-  usaCarros = !usaCarros; segundos = somaFps = 0; piorFps = 999; $('caixas').getContext('2d').clearRect(0, 0, innerWidth, innerHeight); mostraDesempenho();
-});
 function laco() {
   const dt = Math.min(relogio.getDelta(), .1), t = relogio.elapsedTime;
   quadros++; const passou = performance.now() - desdeFps;
@@ -847,7 +826,7 @@ function laco() {
     if (passou < 3000 && !dentro) { segundos++; if (segundos > 5) { somaFps += fps; piorFps = Math.min(piorFps, fps); } } // tela apagada não conta
     mostraDesempenho();
   }
-  if (dentro) { $('caixas').style.display = 'none'; passosNovos = 0; desenhaSala(dt, t); requestAnimationFrame(laco); return; }
+  if (dentro) { passosNovos = 0; desenhaSala(dt, t); requestAnimationFrame(laco); return; }
   camera.getWorldDirection(vFrente);
   const fx = vFrente.x, fz = vFrente.z, comp = Math.hypot(fx, fz) || 1;
   if (teste && andandoBotao) { gps.x += fx / comp * 3 * dt; gps.y += fz / comp * 3 * dt; }
@@ -861,11 +840,11 @@ function laco() {
     eu.lerp(estimada, 1 - Math.exp(-dt * 5));
   }
   passosNovos = 0;
+  predios.seguraFora(eu, antes); // o jogo é ao ar livre: se o GPS puser você dentro de um prédio, é erro dele
   const passo = eu.distanceTo(antes);
   velocidade += ((dt ? passo / dt : 0) - velocidade) * Math.min(1, dt * 4);
   camera.position.set(eu.x, OLHO, eu.y);
   predios.atualiza(eu, origem);
-  if (temCamera && usaCarros) { carros.le($('cam'), verCarros); if (verCarros) carros.desenhaCaixas($('caixas')); }
 
   if (!alvo && origem && $('chegada').style.display !== 'flex' && !ponto.visible) {
     esperaBussola += dt;
@@ -954,8 +933,7 @@ $('btIniciar').addEventListener('click', async () => {
     await cam.play(); temCamera = true;
   } catch (e) { console.warn(e); }
   try { await navigator.wakeLock.request('screen'); } catch (e) { /* sem suporte: a tela pode apagar */ }
-  $('inicio').style.display = 'none'; $('radar').style.display = $('mira').style.display = 'block'; estilingue.visible = true; $('vidas').style.display = $('paredes').style.display = $('carros').style.display = $('desempenho').style.display = 'block';
-  if (temCamera) carros.liga();
+  $('inicio').style.display = 'none'; $('radar').style.display = $('mira').style.display = 'block'; estilingue.visible = true; $('vidas').style.display = $('paredes').style.display = $('desempenho').style.display = 'block';
   ligado = true;
   laco();
 });

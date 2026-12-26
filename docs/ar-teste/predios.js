@@ -7,12 +7,12 @@ const RAIO_BUSCA = 110;
 // meia largura de cada tipo de via onde passa carro (metros)
 const VIAS = { motorway: 7, trunk: 7, primary: 6, secondary: 6, tertiary: 5, residential: 4, unclassified: 4, living_street: 3.5, service: 2.5 };
 
-export function criaPredios(cena, aoCarregar, temObstaculo = () => false) {
+export function criaPredios(cena, aoCarregar) {
   const grupo = new THREE.Group(); cena.add(grupo);
   const invisivel = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide }); // só tapa: não pinta nada
   const tinta = new THREE.MeshBasicMaterial({ color: 0x4aa3ff, transparent: true, opacity: .3, depthWrite: false, side: THREE.DoubleSide });
   const risco = new THREE.LineBasicMaterial({ color: 0xbfe0ff });
-  let lista = [], ruas = [], patios = [], centro = null, buscando = false, ultimaBusca = -1e9, visivel = false;
+  let lista = [], vazios = [], ruas = [], patios = [], centro = null, buscando = false, ultimaBusca = -1e9, visivel = false;
 
   // ---------- geometria no chão ----------
   function dentroDe(p, x, z) {
@@ -28,34 +28,41 @@ export function criaPredios(cena, aoCarregar, temObstaculo = () => false) {
     const dx = bx - ax, dz = bz - az, k = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
     return [ax + dx * k, az + dz * k];
   }
+  const predioEm = (x, z) => vazios.some((v) => dentroDe(v, x, z)) ? undefined : lista.find((p) => dentroDe(p, x, z));
   // o ponto está dentro de alguma construção (ou a menos de "folga" metros de uma parede)?
   function noPredio(x, z, folga = 0) {
+    if (predioEm(x, z)) return true;
     return lista.some((p) => {
-      if (p.meu || x < p.min[0] - folga || x > p.max[0] + folga || z < p.min[1] - folga || z > p.max[1] + folga) return false;
-      if (dentroDe(p, x, z)) return true;
+      if (x < p.min[0] - folga || x > p.max[0] + folga || z < p.min[1] - folga || z > p.max[1] + folga) return false;
       return folga > 0 && p.pts.some((a, i) => { if (!i) return false; const [px, pz] = maisPerto(x, z, p.pts[i - 1], a); return Math.hypot(px - x, pz - z) < folga; });
     });
   }
   const lado = (ax, az, bx, bz, cx, cz) => (bx - ax) * (cz - az) - (bz - az) * (cx - ax);
   // tem parede entre o jogador e o lugar (x, z)?
   function tampado(eu, x, z) {
-    return lista.some((p) => !p.meu && p.pts.some(([bx, bz], i) => {
+    return lista.some((p) => p.pts.some(([bx, bz], i) => {
       if (!i) return false;
       const [ax, az] = p.pts[i - 1];
       return lado(eu.x, eu.y, x, z, ax, az) * lado(eu.x, eu.y, x, z, bx, bz) < 0 && lado(ax, az, bx, bz, eu.x, eu.y) * lado(ax, az, bx, bz, x, z) < 0;
     }));
   }
   // se caiu dentro de uma construção, empurra para fora pela parede mais próxima
-  function paraFora(pos) {
+  function paraFora(pos, margem = 1.8) {
     for (let vez = 0; vez < 4; vez++) {
-      const p = lista.find((q) => !q.meu && dentroDe(q, pos.x, pos.y));
+      const p = predioEm(pos.x, pos.y);
       if (!p) return pos;
       let melhor = null, menor = 1e9;
       p.pts.forEach((a, i) => { if (!i) return; const c = maisPerto(pos.x, pos.y, p.pts[i - 1], a), d = Math.hypot(c[0] - pos.x, c[1] - pos.y); if (d < menor) { menor = d; melhor = c; } });
-      const k = (menor + 1.8) / (menor || 1);
+      const k = (menor + margem) / (menor || 1);
       pos.set(pos.x + (melhor[0] - pos.x) * k, pos.y + (melhor[1] - pos.y) * k);
     }
     return pos;
+  }
+  // o jogador não entra em prédio: fica na calçada, do lado em que estava
+  function seguraFora(pos, antes) {
+    if (!predioEm(pos.x, pos.y)) return;
+    const fora = paraFora(pos.clone(), .8);
+    if (antes && !predioEm(antes.x, antes.y) && tampado(antes, fora.x, fora.y)) pos.copy(antes); else pos.copy(fora);
   }
   // ---------- ruas e estacionamentos ----------
   function naRua(x, z, folga = 0) {
@@ -66,14 +73,14 @@ export function criaPredios(cena, aoCarregar, temObstaculo = () => false) {
   // para chegar lá precisa atravessar uma rua? (via interna, "service", não conta)
   function atravessaRua(eu, x, z) { return ruas.some((v) => v.publica && v.pts.some((b, i) => i && cruzam(eu, x, z, v.pts[i - 1], b))); }
   // um lugar bom para colocar tenda, mamoneira ou ponto
-  const serve = (x, z) => !noPredio(x, z, 1.2) && !naRua(x, z, 1) && !temObstaculo(x, z);
+  const serve = (x, z, folga = 1.2) => !noPredio(x, z, folga) && !naRua(x, z, 1);
   // um lugar à vista, a uns "r" metros, o mais perto possível da direção "ang"
-  function lugarLivre(eu, ang, r) {
+  function lugarLivre(eu, ang, r, folga = 1.2) {
     for (const rigor of [2, 1]) { // primeiro sem atravessar rua; se não der, só fora de rua, prédio e carro
       for (const escala of [1, .7, .45]) {
         for (const giro of [0, .35, -.35, .7, -.7, 1.1, -1.1, 1.6, -1.6, 2.3, -2.3, 3.14]) {
           const x = eu.x + Math.cos(ang + giro) * r * escala, z = eu.y + Math.sin(ang + giro) * r * escala;
-          if (serve(x, z) && !tampado(eu, x, z) && (rigor < 2 || !atravessaRua(eu, x, z))) return new THREE.Vector2(x, z);
+          if (serve(x, z, folga) && !tampado(eu, x, z) && (rigor < 2 || !atravessaRua(eu, x, z))) return new THREE.Vector2(x, z);
         }
       }
     }
@@ -94,11 +101,11 @@ export function criaPredios(cena, aoCarregar, temObstaculo = () => false) {
   }
   // um passo na direção (dx, dz), contornando as paredes
   const ladoDoDesvio = new WeakMap(); // cada um segue contornando pelo mesmo lado, para não ficar indo e voltando
-  function anda(pos, dx, dz, passo) {
-    const a = Math.atan2(dz, dx), l = ladoDoDesvio.get(pos) || 1;
+  function anda(pos, dx, dz, passo, folga = .6) {
+    const a = Math.atan2(dz, dx), l = ladoDoDesvio.get(pos) || 1, f = noPredio(pos.x, pos.y, folga) ? 0 : folga; // já encostado: só não pode entrar
     for (const giro of [0, .7 * l, 1.4 * l, 2 * l, -.7 * l, -1.4 * l, -2 * l]) {
       const c = Math.cos(a + giro), s = Math.sin(a + giro);
-      if (noPredio(pos.x + c * passo, pos.y + s * passo) || noPredio(pos.x + c * (passo + .5), pos.y + s * (passo + .5))) continue;
+      if (noPredio(pos.x + c * passo, pos.y + s * passo, f) || noPredio(pos.x + c * (passo + .5), pos.y + s * (passo + .5))) continue;
       pos.x += c * passo; pos.y += s * passo;
       if (giro) ladoDoDesvio.set(pos, Math.sign(giro));
       return;
@@ -108,7 +115,7 @@ export function criaPredios(cena, aoCarregar, temObstaculo = () => false) {
   // ---------- busca e montagem ----------
   function monta(elementos, origem) {
     grupo.children.forEach((g) => g.children.forEach((o) => o.geometry.dispose()));
-    grupo.clear(); lista = []; ruas = []; patios = [];
+    grupo.clear(); lista = []; vazios = []; ruas = []; patios = [];
     const m = (q) => [(q.lon - origem.lng) * 111320 * Math.cos(origem.lat * Math.PI / 180), -(q.lat - origem.lat) * 110574];
     elementos.forEach((el) => {
       const t = el.tags || {};
@@ -120,8 +127,8 @@ export function criaPredios(cena, aoCarregar, temObstaculo = () => false) {
         return;
       }
       const altura = parseFloat(t.height) || parseFloat(t['building:levels']) * 3 || 6;
-      const contornos = el.type === 'way' ? [el.geometry] : (el.members || []).filter((x) => x.role === 'outer').map((x) => x.geometry);
-      contornos.filter((c) => c && c.length > 1).forEach((c) => {
+      const contornos = el.type === 'way' ? [{ geometry: el.geometry }] : (el.members || []).filter((x) => x.role === 'outer' || x.role === 'inner');
+      contornos.filter(({ geometry: c }) => c && c.length > 1).forEach(({ geometry: c, role }) => {
         const pts = c.map(m), pos = [], arestas = [];
         for (let i = 1; i < pts.length; i++) {
           const [ax, az] = pts[i - 1], [bx, bz] = pts[i];
@@ -135,7 +142,10 @@ export function criaPredios(cena, aoCarregar, temObstaculo = () => false) {
         cor.visible = borda.visible = visivel;
         const g = new THREE.Group(); g.add(tapa, cor, borda); grupo.add(g);
         const xs = pts.map((q) => q[0]), zs = pts.map((q) => q[1]);
-        lista.push({ pts, g, meu: false, fechado: pts.length > 3 && Math.hypot(xs[0] - xs.at(-1), zs[0] - zs.at(-1)) < .3, min: [Math.min(...xs), Math.min(...zs)], max: [Math.max(...xs), Math.max(...zs)] });
+        const fechado = pts.length > 3 && Math.hypot(xs[0] - xs.at(-1), zs[0] - zs.at(-1)) < .3;
+        const item = { pts, fechado: fechado && role !== 'inner', min: [Math.min(...xs), Math.min(...zs)], max: [Math.max(...xs), Math.max(...zs)] };
+        lista.push(item);
+        if (role === 'inner') vazios.push({ ...item, fechado });
       });
     });
   }
@@ -152,10 +162,9 @@ export function criaPredios(cena, aoCarregar, temObstaculo = () => false) {
   }
 
   return {
-    noPredio, tampado, paraFora, lugarLivre, anda, naRua, tiraDaRua,
-    // chamada a cada quadro: busca de novo se o jogador se afastou; a construção onde ele "está" não tapa nada
+    noPredio, tampado, paraFora, lugarLivre, anda, naRua, tiraDaRua, seguraFora,
+    // chamada a cada quadro: busca de novo se o jogador se afastou
     atualiza(eu, origem) {
-      lista.forEach((p) => { p.meu = dentroDe(p, eu.x, eu.y); p.g.visible = !p.meu; });
       if (!origem || !origem.lat || buscando || performance.now() - ultimaBusca < 20000) return;
       if (centro && Math.hypot(eu.x - centro.x, eu.y - centro.y) < 50) return;
       buscando = true; ultimaBusca = performance.now();
@@ -164,7 +173,6 @@ export function criaPredios(cena, aoCarregar, temObstaculo = () => false) {
         buscando = false;
         if (!elementos) return;
         centro = aqui; monta(elementos, origem);
-        lista.forEach((p) => { p.meu = dentroDe(p, eu.x, eu.y); });
         aoCarregar();
       });
     },
