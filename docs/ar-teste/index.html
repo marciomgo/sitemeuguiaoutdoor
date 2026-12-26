@@ -74,7 +74,7 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
 const $ = (id) => document.getElementById(id);
-const OLHO = 1.6, CHEGOU_M = 6;
+const OLHO = 1.35, /* celular na altura do peito */ CHEGOU_M = 6;
 const CASA = { lat: -30.0598501, lng: -51.1684861 };
 const PONTOS_CASA = [[-30.0595556, -51.1684267], [-30.059922, -51.168164], [-30.0597871, -51.1688498], [-30.0601378, -51.1686004]];
 const metros = (o, lat, lng) => [(lng - o.lng) * 111320 * Math.cos(o.lat * Math.PI / 180), -(lat - o.lat) * 110574];
@@ -88,6 +88,8 @@ let alvo = null, inicioPerna = 0, andado = 0, velocidade = 0;
 // ---------- cena: a câmera virtual é o olho da pessoa ----------
 const renderer = new THREE.WebGLRenderer({ canvas: $('cena'), alpha: true, antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.localClippingEnabled = true;
+const corteChao = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 const cena = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(66, 1, 0.1, 600);
 cena.add(new THREE.HemisphereLight(0xffffff, 0x445533, 2.4));
@@ -95,8 +97,10 @@ cena.add(new THREE.HemisphereLight(0xffffff, 0x445533, 2.4));
 const liso = (cor, op) => new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide });
 // o ponto: coluna de luz, cristal girando e anel no chão
 const ponto = new THREE.Group(); ponto.visible = false; cena.add(ponto);
-const coluna = new THREE.Mesh(new THREE.CylinderGeometry(.28, .5, 14, 24, 1, true), liso(0xffd23f, .34)); coluna.position.y = 7; ponto.add(coluna);
-const cristal = new THREE.Mesh(new THREE.OctahedronGeometry(.45), new THREE.MeshStandardMaterial({ color: 0x37d8ff, emissive: 0x0b6f95, roughness: .25, metalness: .35 })); cristal.position.y = 1.5; ponto.add(cristal);
+const coluna = new THREE.Mesh(new THREE.CylinderGeometry(.22, .34, 12, 24, 1, true), liso(0xffd23f, .28)); coluna.position.y = 6; ponto.add(coluna);
+const sombraPonto = new THREE.Mesh(new THREE.CircleGeometry(1.15, 40), liso(0x000000, .42)); sombraPonto.rotation.x = -Math.PI / 2; sombraPonto.position.y = .01; ponto.add(sombraPonto);
+const pedraBase = new THREE.Mesh(new THREE.CylinderGeometry(.42, .6, .55, 9), new THREE.MeshStandardMaterial({ color: 0x8d8678, roughness: .9, flatShading: true })); pedraBase.position.y = .275; ponto.add(pedraBase);
+const cristal = new THREE.Mesh(new THREE.OctahedronGeometry(.34), new THREE.MeshStandardMaterial({ color: 0x37d8ff, emissive: 0x0b6f95, roughness: .25, metalness: .35 })); cristal.position.y = .86; cristal.scale.y = 1.25; ponto.add(cristal);
 const anel = new THREE.Mesh(new THREE.RingGeometry(1.2, 1.5, 48), liso(0xffd23f, .85)); anel.rotation.x = -Math.PI / 2; anel.position.y = .02; ponto.add(anel);
 // rastro no chão apontando o caminho
 const forma = new THREE.Shape(); forma.moveTo(0, .45); forma.lineTo(.4, -.15); forma.lineTo(.4, -.4); forma.lineTo(0, .12); forma.lineTo(-.4, -.4); forma.lineTo(-.4, -.15);
@@ -106,25 +110,44 @@ const rastro = Array.from({ length: 8 }, () => { const m = new THREE.Mesh(geoSet
 // ---------- sensores de giro e bússola ----------
 const euler = new THREE.Euler(), qTela = new THREE.Quaternion(), qEmPe = new THREE.Quaternion(-Math.SQRT1_2, 0, 0, Math.SQRT1_2), eixoZ = new THREE.Vector3(0, 0, 1);
 const RAD = Math.PI / 180, vFrente = new THREE.Vector3(), v = new THREE.Vector3();
-let desvio = null, absoluto = false; // desvio: correção para o zero da orientação virar o norte (iPhone)
+let desvio = null, leituras = 0, alphaGiro = null; // desvio: o quanto somar para o zero do giroscópio virar o norte
 const difGraus = (a, b) => ((a - b + 540) % 360) - 180;
+function ajustaNorte(novo) {
+  temBussola = true; leituras++;
+  if (desvio === null) desvio = novo;
+  else desvio += difGraus(novo, desvio) * (leituras < 60 ? .1 : .004); // rápido no começo, depois quase parado para o mundo não tremer
+}
 function aplica(e) {
   const tela = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
   euler.set(e.beta * RAD, (e.alpha + (desvio || 0)) * RAD, -e.gamma * RAD, 'YXZ');
   camera.quaternion.setFromEuler(euler).multiply(qEmPe).multiply(qTela.setFromAxisAngle(eixoZ, -tela * RAD));
   temSensor = true;
 }
-function aoAbsoluto(e) { if (e.alpha === null) return; absoluto = true; temBussola = true; desvio = 0; aplica(e); } // Android
+function aoAbsoluto(e) { if (e.alpha !== null && alphaGiro !== null) ajustaNorte(difGraus(e.alpha, alphaGiro)); } // Android
 function aoOrientar(e) {
-  if (e.alpha === null || e.beta === null || absoluto) return;
+  if (e.alpha === null || e.beta === null) return;
+  alphaGiro = e.alpha;
   const rumo = e.webkitCompassHeading; // iPhone
-  if (typeof rumo === 'number' && rumo >= 0) {
-    const novo = difGraus(360 - rumo, e.alpha);
-    if (desvio === null) desvio = novo;
-    else if (e.beta < 75) desvio += difGraus(novo, desvio) * .03; // só corrige quando a bússola é confiável (celular não muito em pé)
-    temBussola = true;
-  } else if (e.absolute) temBussola = true;
+  if (typeof rumo === 'number' && rumo >= 0) { if (desvio === null || e.beta < 75) ajustaNorte(difGraus(360 - rumo, e.alpha)); }
+  else if (e.absolute) ajustaNorte(0);
   aplica(e);
+}
+
+// ---------- passos: parado, nada escorrega; andando, cada passo aproxima ----------
+const estimada = new THREE.Vector2();
+let temPassos = false, base = 9.8, suave = 0, acima = false, ultimoPasso = 0, seguidos = 0, passosNovos = 0;
+function aoMover(e) {
+  const a = e.accelerationIncludingGravity;
+  if (!a || a.x === null) return;
+  temPassos = true;
+  const m = Math.hypot(a.x, a.y, a.z), agora = performance.now();
+  base += (m - base) * .04; suave += (m - base - suave) * .35;
+  if (!acima && suave > 1 && agora - ultimoPasso > 300) {
+    acima = true;
+    seguidos = agora - ultimoPasso < 1100 ? seguidos + 1 : 1;
+    ultimoPasso = agora;
+    if (seguidos >= 2) passosNovos += seguidos === 2 ? 2 : 1; // um balanço sozinho não conta
+  } else if (suave < .2) acima = false;
 }
 // sem sensor (computador): arrastar para olhar em volta
 let yaw = 0, pitch = 0, arrasto = null;
@@ -200,15 +223,50 @@ function criaBicho(cor) {
     peca(new THREE.SphereGeometry(.14, 12, 10), mat(cor), l * .21, -.52, .07, corpo);
   });
   peca(new THREE.TorusGeometry(.14, .035, 8, 20, Math.PI), mat(0x111111), 0, -.1, .43, corpo).rotation.z = Math.PI;
-  const chao = peca(new THREE.CircleGeometry(.5, 24), liso(0x000000, .3), 0, -.68, 0, g); chao.rotation.x = -Math.PI / 2;
+  g.traverse((o) => { if (o.isMesh) o.material.clippingPlanes = [corteChao]; });
   g.visible = false; g.userData.corpo = corpo; cena.add(g);
   return g;
 }
-const bichos = [0x6cc04a, 0x9b59d0, 0xf08a24].map((cor, i) => ({ obj: criaBicho(cor), cor, pos: new THREE.Vector2(), vivo: false, espera: 4 + i * 5 }));
-function recolhe(b, espera) { b.vivo = false; b.obj.visible = false; b.espera = espera; }
+// a toca: buraco escuro com terra em volta; o montinho aparece quando o bicho anda por baixo
+const matTerra = new THREE.MeshStandardMaterial({ color: 0x7a5432, roughness: 1, flatShading: true });
+const geoTorrao = new THREE.DodecahedronGeometry(.13);
+function criaToca() {
+  const g = new THREE.Group();
+  const buraco = peca(new THREE.CircleGeometry(.62, 28), liso(0x1c1008, .85), 0, .012, 0, g); buraco.rotation.x = -Math.PI / 2;
+  for (let i = 0; i < 16; i++) {
+    const a = i / 16 * Math.PI * 2, r = .62 + Math.random() * .2, t = peca(geoTorrao, matTerra, Math.cos(a) * r, .05, Math.sin(a) * r, g);
+    t.scale.set(.7 + Math.random() * .7, .5 + Math.random() * .4, .7 + Math.random() * .7); t.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
+  }
+  const monte = peca(new THREE.SphereGeometry(.55, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), matTerra, 0, 0, 0, g); monte.scale.y = .5;
+  g.userData = { buraco, monte }; g.visible = false; cena.add(g);
+  return g;
+}
+const bichos = [0x6cc04a, 0x9b59d0, 0xf08a24].map((cor, i) => ({ obj: criaBicho(cor), toca: criaToca(), cor, pos: new THREE.Vector2(), vivo: false, fase: 'fora', tempo: 0, andar: 0, marca: 0, espera: 4 + i * 5 }));
+const ENTERRADO = -.75, DE_FORA = .48;
+function muda(b, fase) {
+  b.fase = fase; b.tempo = 0;
+  b.obj.visible = fase !== 'cava';
+  b.toca.userData.monte.visible = fase === 'cava';
+  b.toca.userData.buraco.visible = fase !== 'cava';
+  if (fase === 'sai') { b.obj.position.set(b.pos.x, ENTERRADO, b.pos.y); terra(b.pos.x, b.pos.y, 18); }
+  if (fase === 'cava') b.andar = 4 + Math.random() * 2;
+}
+function recolhe(b, espera) { b.vivo = false; b.obj.visible = b.toca.visible = false; b.espera = espera; }
 function nasce(b) {
-  const a = Math.random() * Math.PI * 2, r = 12 + Math.random() * 10;
-  b.pos.set(eu.x + Math.cos(a) * r, eu.y + Math.sin(a) * r); b.vivo = true; b.obj.visible = true;
+  const a = Math.random() * Math.PI * 2, r = 9 + Math.random() * 8;
+  b.pos.set(eu.x + Math.cos(a) * r, eu.y + Math.sin(a) * r); b.vivo = true; b.toca.visible = true; muda(b, 'sai');
+}
+// torrões voando e marcas no chão
+const marcas = [], geoMarca = new THREE.CircleGeometry(.3, 12);
+function terra(x, z, n) {
+  for (let i = 0; i < n; i++) {
+    const o = peca(new THREE.DodecahedronGeometry(.04 + Math.random() * .05), matTerra.clone(), x + (Math.random() - .5) * .9, .05, z + (Math.random() - .5) * .9, cena);
+    faiscas.push({ obj: o, vel: new THREE.Vector3((Math.random() - .5) * 1.4, 1 + Math.random() * 1.8, (Math.random() - .5) * 1.4), vida: .6 });
+  }
+}
+function deixaMarca(x, z) {
+  const o = peca(geoMarca, liso(0x4a2f17, .6), x, .008, z, cena); o.rotation.x = -Math.PI / 2;
+  marcas.push({ obj: o, vida: 6 });
 }
 function mostraVidas() { $('vidas').textContent = '❤️'.repeat(Math.max(0, vidas)) + '🤍'.repeat(3 - Math.max(0, vidas)); }
 function levaDano() {
@@ -226,7 +284,7 @@ let atirandoAte = 0;
 function alvoNaMira() {
   camera.getWorldDirection(vFrente);
   let melhor = null, menor = 10 * RAD;
-  bichos.forEach((b) => { if (!b.vivo) return; const d = vFrente.angleTo(v.copy(b.obj.position).sub(camera.position)); if (d < menor) { menor = d; melhor = b; } });
+  bichos.forEach((b) => { if (!b.vivo || !b.obj.visible) return; const d = vFrente.angleTo(v.copy(b.obj.position).sub(camera.position)); if (d < menor) { menor = d; melhor = b; } });
   return melhor;
 }
 function atira() {
@@ -251,16 +309,33 @@ function andaBichos(dt, t) {
   bichos.forEach((b, i) => {
     if (pausado) return;
     if (!b.vivo) { if ((b.espera -= dt) <= 0) nasce(b); return; }
-    const dx = eu.x - b.pos.x, dz = eu.y - b.pos.y, d = Math.hypot(dx, dz);
+    const dx = eu.x - b.pos.x, dz = eu.y - b.pos.y, d = Math.hypot(dx, dz) || .01, corpo = b.obj.userData.corpo;
     if (d > 35) return nasce(b); // ficou muito para trás: volta mais perto
-    b.pos.x += dx / d * .6 * dt; b.pos.y += dz / d * .6 * dt;
-    b.obj.position.set(b.pos.x, .68, b.pos.y); b.obj.rotation.y = Math.atan2(dx, dz);
-    b.obj.userData.corpo.position.y = Math.abs(Math.sin(t * 3 + i * 2)) * .16;
-    if (d < 2) { recolhe(b, 6); levaDano(); }
+    b.tempo += dt;
+    if (b.fase === 'cava') { // anda por baixo da terra: só o montinho e o rastro aparecem
+      const anda = 1.3 * dt; b.pos.x += dx / d * anda; b.pos.y += dz / d * anda; b.andar -= anda;
+      if ((b.marca -= anda) <= 0) { b.marca = .55; deixaMarca(b.pos.x, b.pos.y); terra(b.pos.x, b.pos.y, 2); }
+      b.toca.userData.monte.scale.set(1 + Math.sin(t * 18) * .08, .5 + Math.sin(t * 23) * .08, 1 + Math.cos(t * 18) * .08);
+      if (b.andar <= 0 || d < 2) muda(b, 'sai');
+    } else {
+      b.obj.rotation.y = Math.atan2(dx, dz);
+      const k = b.fase === 'sai' ? Math.min(1, b.tempo / .9) : b.fase === 'volta' ? Math.max(0, 1 - b.tempo / .6) : 1;
+      b.obj.position.set(b.pos.x, ENTERRADO + (DE_FORA - ENTERRADO) * k * (2 - k), b.pos.y);
+      corpo.rotation.z = Math.sin(t * 4 + i * 2) * .09; corpo.position.y = 0;
+      if (b.fase === 'sai' && k >= 1) muda(b, 'fora');
+      else if (b.fase === 'fora' && d < 2.3 && b.tempo > 1) { recolhe(b, 6); levaDano(); return; }
+      else if (b.fase === 'fora' && b.tempo > 3.5) { muda(b, 'volta'); terra(b.pos.x, b.pos.y, 10); }
+      else if (b.fase === 'volta' && k <= 0) muda(b, 'cava');
+    }
+    b.toca.position.set(b.pos.x, 0, b.pos.y);
   });
+  for (let i = marcas.length - 1; i >= 0; i--) {
+    const m = marcas[i]; m.vida -= dt; m.obj.material.opacity = .6 * Math.min(1, m.vida / 3);
+    if (m.vida <= 0) { cena.remove(m.obj); m.obj.material.dispose(); marcas.splice(i, 1); }
+  }
   for (let i = pedras.length - 1; i >= 0; i--) {
     const p = pedras[i]; p.obj.position.addScaledVector(p.vel, dt); p.vida -= dt;
-    const b = bichos.find((x) => x.vivo && x.obj.position.distanceTo(p.obj.position) < .7);
+    const b = bichos.find((x) => x.vivo && x.obj.visible && x.obj.position.y > 0 && x.obj.position.distanceTo(p.obj.position) < .7);
     if (b) { estoura(b.obj.position, b.cor); recolhe(b, 8); }
     if (b || p.vida <= 0) { cena.remove(p.obj); pedras.splice(i, 1); }
   }
@@ -292,9 +367,16 @@ function desenhaRadar(fx, fz) {
 // ---------- laço ----------
 function redimensiona() {
   renderer.setSize(innerWidth, innerHeight, false);
-  camera.aspect = innerWidth / innerHeight; camera.fov = innerHeight > innerWidth ? 66 : 46; camera.updateProjectionMatrix();
+  camera.aspect = innerWidth / innerHeight;
+  const vw = $('cam').videoWidth, vh = $('cam').videoHeight;
+  if (vw) { // a câmera principal abre cerca de 67 graus no lado comprido do vídeo; a tela mostra só um recorte
+    const escala = Math.max(innerWidth / vw, innerHeight / vh);
+    camera.fov = 2 * Math.atan(Math.tan(67 * RAD / 2) / (Math.max(vw, vh) / 2) * (innerHeight / 2 / escala)) / RAD;
+  } else camera.fov = innerHeight > innerWidth ? 66 : 46;
+  camera.updateProjectionMatrix();
 }
 addEventListener('resize', redimensiona); redimensiona();
+$('cam').addEventListener('loadedmetadata', redimensiona); $('cam').addEventListener('resize', redimensiona);
 
 const quadros = [1, 2, 3, 2].map((n) => { const i = new Image(); i.src = '../mineu-andar-' + n + '.png'; return i.src; });
 const relogio = new THREE.Clock(), antes = new THREE.Vector2();
@@ -305,14 +387,23 @@ function laco() {
   camera.getWorldDirection(vFrente);
   const fx = vFrente.x, fz = vFrente.z, comp = Math.hypot(fx, fz) || 1;
   if (teste && andandoBotao) { gps.x += fx / comp * 3 * dt; gps.y += fz / comp * 3 * dt; }
-  antes.copy(eu); eu.lerp(gps, 1 - Math.exp(-dt * (teste ? 12 : 1.8))); // desliza, sem pulos
+  antes.copy(eu);
+  if (teste || !temPassos) { eu.lerp(gps, 1 - Math.exp(-dt * (teste ? 12 : 1.8))); estimada.copy(eu); }
+  else {
+    const andandoAgora = performance.now() - ultimoPasso < 1100 && seguidos >= 2;
+    estimada.x += fx / comp * .65 * passosNovos; estimada.y += fz / comp * .65 * passosNovos;
+    if (andandoAgora) estimada.lerp(gps, 1 - Math.exp(-dt * .2)); // o GPS corrige aos poucos, só enquanto anda
+    else if (estimada.distanceTo(gps) > 30) estimada.lerp(gps, 1 - Math.exp(-dt * .1));
+    eu.lerp(estimada, 1 - Math.exp(-dt * 5));
+  }
+  passosNovos = 0;
   const passo = eu.distanceTo(antes);
   velocidade += ((dt ? passo / dt : 0) - velocidade) * Math.min(1, dt * 4);
   camera.position.set(eu.x, OLHO, eu.y);
 
   if (!alvo && origem && $('chegada').style.display !== 'flex' && !ponto.visible) {
     esperaBussola += dt;
-    if (teste || temBussola || esperaBussola > 4) { eu.copy(gps); criaPonto(0); }
+    if (teste || temBussola || esperaBussola > 4) { eu.copy(gps); estimada.copy(gps); criaPonto(0); }
   }
 
   const etiqueta = $('etiqueta'), vira = $('vira');
@@ -322,9 +413,9 @@ function laco() {
     if (velocidade > .3) andado += passo;
     const dx = alvo.x - eu.x, dz = alvo.y - eu.y, d = Math.hypot(dx, dz);
     ponto.position.set(alvo.x, 0, alvo.y);
-    const s = Math.max(1, d / 14); // de longe o ponto cresce para continuar visível
-    cristal.scale.setScalar(s); cristal.position.y = 1.5 + Math.sin(t * 2) * .12; cristal.rotation.y = t * 1.6;
-    coluna.scale.set(s, 1, s); anel.scale.setScalar(1 + Math.sin(t * 3) * .08);
+    const s = Math.max(1, d / 18); // de longe o ponto cresce a partir do chão, para continuar visível
+    ponto.scale.setScalar(s); cristal.rotation.y = t * 1.6;
+    anel.scale.setScalar(1 + Math.sin(t * 3) * .08);
     rastro.forEach((m, i) => {
       const r = 3 + i * 1.8; if (r > d - 2) return;
       m.visible = true; m.position.set(eu.x + dx / d * r, .03, eu.y + dz / d * r); m.rotation.y = Math.atan2(-dx, -dz);
@@ -334,7 +425,7 @@ function laco() {
     // etiqueta em cima do ponto, ou aviso para virar
     camera.updateMatrixWorld();
     const lado = difGraus(Math.atan2(dz, dx) / RAD, Math.atan2(fz, fx) / RAD); // positivo = à direita
-    v.set(alvo.x, 1.5 + .9 * s, alvo.y).project(camera);
+    v.set(alvo.x, 1.9 * s, alvo.y).project(camera);
     if (v.z < 1 && Math.abs(v.x) < .9 && Math.abs(v.y) < .9) {
       etiqueta.style.display = 'block'; etiqueta.textContent = Math.round(d) + ' m';
       etiqueta.style.left = (v.x + 1) / 2 * innerWidth + 'px'; etiqueta.style.top = (1 - v.y) / 2 * innerHeight + 'px';
@@ -367,6 +458,11 @@ function laco() {
     temCamera ? '' : 'sem câmera',
     !temSensor ? 'arraste para olhar' : temBussola ? '' : 'sem bússola'
   ].filter(Boolean).join(' · ');
+  if (!temCamera) { // fundo desenhado: o horizonte sobe e desce com a inclinação, como na câmera
+    camera.getWorldDirection(vFrente);
+    const h = 50 + 50 * Math.tan(Math.asin(Math.max(-.95, Math.min(.95, vFrente.y)))) / Math.tan(camera.fov * RAD / 2);
+    $('cam').style.background = 'linear-gradient(#5d8fc4 0, #9cc3e0 ' + (h - 1) + '%, #5f7d4a ' + (h + 1) + '%, #34482c ' + Math.max(100, h + 50) + '%)';
+  }
   renderer.render(cena, camera);
   requestAnimationFrame(laco);
 }
@@ -379,10 +475,12 @@ $('opcoes').addEventListener('click', (e) => {
 $('btIniciar').addEventListener('click', async () => {
   $('btIniciar').textContent = 'Abrindo...';
   // o iPhone só libera o sensor quando pedido direto no toque
-  try {
-    if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) await DeviceOrientationEvent.requestPermission();
+  try { // pedir os dois juntos, ainda dentro do toque
+    const pedidos = [window.DeviceOrientationEvent, window.DeviceMotionEvent].filter((E) => E && E.requestPermission).map((E) => E.requestPermission());
+    await Promise.all(pedidos);
   } catch (e) { console.warn(e); }
   addEventListener('deviceorientationabsolute', aoAbsoluto);
+  addEventListener('devicemotion', aoMover);
   addEventListener('deviceorientation', aoOrientar);
   ligaGPS();
   try {
