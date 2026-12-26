@@ -21,10 +21,6 @@
   #distancia b { display: block; font-size: 34px; line-height: 1.1; font-variant-numeric: tabular-nums; }
   #distancia span { font-size: 13px; font-weight: 700; }
   #estado { left: 50%; transform: translateX(-50%); top: calc(172px + env(safe-area-inset-top)); text-align: center; font-size: 12px; width: max-content; max-width: calc(100% - 24px); }
-  #fala { position: fixed; left: 10px; right: 10px; bottom: calc(37% + env(safe-area-inset-bottom)); z-index: 3; display: flex; align-items: center; gap: 8px; pointer-events: none; opacity: 0; transition: opacity .25s; }
-  #fala.visivel { opacity: 1; }
-  #fala img { width: 62px; height: 62px; border-radius: 50%; object-fit: cover; object-position: 50% 15%; background: #cfe3f0; border: 3px solid #ffd23f; flex: none; }
-  #fala span { background: #fff; color: #17222d; font-weight: 800; font-size: 15px; border-radius: 16px; padding: 9px 13px; max-width: 230px; }
   #etiqueta { position: fixed; left: 0; top: 0; transform: translate(-50%, -100%); background: #ffd23f; color: #221a00; font-weight: 800; font-size: 14px; border-radius: 999px; padding: 4px 12px; pointer-events: none; display: none; white-space: nowrap; }
   #vira { position: fixed; top: 44%; z-index: 3; background: #ffd23f; color: #221a00; font-weight: 800; border-radius: 999px; padding: 12px 18px; font-size: 17px; pointer-events: none; display: none; }
   #andar { position: fixed; right: 16px; bottom: calc(70px + env(safe-area-inset-bottom)); z-index: 4; width: 84px; height: 84px; border-radius: 50%; border: 3px solid #fff; background: rgba(12,20,30,.6); color: #fff; font: 800 14px system-ui; display: none; touch-action: none; }
@@ -49,7 +45,6 @@
 <div class="chip" id="vidas"></div>
 <div id="dano"></div>
 <div id="vira"></div>
-<div id="fala"><img src="../mineu-comemora.png" alt="Mineu"><span></span></div>
 <button id="andar" type="button">▲<br>ANDAR</button>
 <div class="chip" id="estado"></div>
 
@@ -251,7 +246,7 @@ function muda(b, fase) {
   b.obj.visible = fase !== 'cava';
   b.toca.userData.monte.visible = fase === 'cava';
   b.toca.userData.buraco.visible = fase !== 'cava';
-  if (fase === 'sai') { b.obj.position.set(b.pos.x, ENTERRADO, b.pos.y); terra(b.pos.x, b.pos.y, 18); avisaBicho(b); }
+  if (fase === 'sai') { b.obj.position.set(b.pos.x, ENTERRADO, b.pos.y); terra(b.pos.x, b.pos.y, 18); }
   if (fase === 'cava') b.andar = 4 + Math.random() * 2;
 }
 function recolhe(b, espera) { b.vivo = false; b.obj.visible = b.toca.visible = false; b.espera = espera; }
@@ -273,30 +268,12 @@ function deixaMarca(x, z) {
 }
 function mostraVidas() { $('vidas').textContent = '❤️'.repeat(Math.max(0, vidas)) + '🤍'.repeat(3 - Math.max(0, vidas)); }
 function levaDano() {
-  vidas--; if (vidas > 0) avisa('Ele te pegou! Foge!', 'dano', 1000, true); $('dano').style.opacity = 1; setTimeout(() => { $('dano').style.opacity = 0; }, 450);
+  vidas--; $('dano').style.opacity = 1; setTimeout(() => { $('dano').style.opacity = 0; }, 450);
   if (navigator.vibrate) navigator.vibrate([200, 80, 200]);
   if (vidas <= 0) {
     $('titulo').textContent = 'Os bichos pegaram vocês!'; $('resumo').textContent = 'Fiquem de olho no mapinha.';
     $('btProximo').textContent = 'Voltar ao jogo'; $('chegada').style.display = 'flex';
   }
-}
-
-// ---------- avisos do Mineu ----------
-const ditos = {};
-let falaAte = 0, falaTimer = 0;
-function avisa(texto, assunto, repeteEm, urgente) {
-  const agora = performance.now();
-  if (agora < (ditos[assunto] || 0) || (!urgente && agora < falaAte)) return;
-  ditos[assunto] = agora + repeteEm; falaAte = agora + 1600;
-  const cx = $('fala'); cx.lastElementChild.textContent = texto; cx.classList.add('visivel');
-  clearTimeout(falaTimer); falaTimer = setTimeout(() => cx.classList.remove('visivel'), 2600);
-}
-// onde fica o bicho em relação a para onde a câmera aponta
-function avisaBicho(b) {
-  camera.getWorldDirection(vFrente);
-  const lado = difGraus(Math.atan2(b.pos.y - eu.y, b.pos.x - eu.x) / RAD, Math.atan2(vFrente.z, vFrente.x) / RAD);
-  const texto = Math.abs(lado) > 125 ? 'Atrás de você!' : lado > 32 ? 'Bicho à direita!' : lado < -32 ? 'Bicho à esquerda!' : 'Olha ele na sua frente!';
-  avisa(texto, 'bicho', 3500);
 }
 
 // ---------- o estilingue, preso na frente da câmera ----------
@@ -317,7 +294,8 @@ const estilingue = new THREE.Group(); estilingue.visible = false; camera.add(est
 const p3 = (x, y, z) => new THREE.Vector3(x, y, z);
 function galho(pontos, raio) { estilingue.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pontos), 40, raio, 16), matMadeira)); }
 const PONTA = [p3(-.078, -.118, -.62), p3(.078, -.118, -.62)], FORQUILHA = p3(0, -.232, -.62);
-galho([p3(0, -.44, -.6), p3(0, -.32, -.615), FORQUILHA], .0185);
+galho([p3(0, -.31, -.618), p3(0, -.27, -.62), FORQUILHA], .0185);
+const fimCabo = new THREE.Mesh(new THREE.SphereGeometry(.0186, 16, 10), matMadeira); fimCabo.position.set(0, -.31, -.618); fimCabo.scale.y = .7; estilingue.add(fimCabo);
 PONTA.forEach((ponta, i) => {
   const l = i ? 1 : -1;
   galho([p3(0, -.245, -.62), p3(l * .034, -.212, -.62), p3(l * .066, -.168, -.62), ponta], .0145);
@@ -332,7 +310,7 @@ const tiraCouro = new THREE.Mesh(new THREE.SphereGeometry(.027, 24, 14, 0, Math.
 const pedraCouro = new THREE.Mesh(new THREE.DodecahedronGeometry(.019, 1), new THREE.MeshStandardMaterial({ color: 0x9a968e, roughness: .7, flatShading: true })); pedraCouro.position.y = .002; couro.add(pedraCouro);
 const geoFio = new THREE.CylinderGeometry(1, 1, 1, 8), eixoY = p3(0, 1, 0), pontaA = p3(0, 0, 0), pontaB = p3(0, 0, 0), dirFio = p3(0, 0, 0);
 const fios = [0, 1, 2, 3].map(() => { const m = new THREE.Mesh(geoFio, matElastico); estilingue.add(m); return m; });
-const PUXADO = p3(0, -.225, -.47), SOLTO = p3(0, -.13, -.66);
+const PUXADO = p3(0, -.2, -.47), SOLTO = p3(0, -.13, -.66);
 function esticaElastico(solto) {
   couro.position.copy(solto ? SOLTO : PUXADO); pedraCouro.visible = !solto;
   fios.forEach((fio, i) => {
@@ -359,7 +337,7 @@ function atira() {
   atirandoAte = agora + 450;
   if (navigator.vibrate) navigator.vibrate(30);
   const o = peca(geoPedra, matPedra, 0, 0, 0, cena);
-  o.position.set(0, -.11, -.7).applyQuaternion(camera.quaternion).add(camera.position); // sai do estilingue
+  o.position.set(0, -.18, -.7).applyQuaternion(camera.quaternion).add(camera.position); // sai do estilingue
   const b = alvoNaMira(), destino = new THREE.Vector3();
   if (b) destino.copy(b.obj.position); else { camera.getWorldDirection(destino); destino.multiplyScalar(14).add(camera.position); }
   pedras.push({ obj: o, vel: destino.sub(o.position).normalize().multiplyScalar(16), vida: 1.3 });
@@ -402,7 +380,7 @@ function andaBichos(dt, t) {
   for (let i = pedras.length - 1; i >= 0; i--) {
     const p = pedras[i]; p.obj.position.addScaledVector(p.vel, dt); p.vida -= dt;
     const b = bichos.find((x) => x.vivo && x.obj.visible && x.obj.position.y > 0 && x.obj.position.distanceTo(p.obj.position) < .7);
-    if (b) { estoura(b.obj.position, b.cor); recolhe(b, 8); avisa('Boa! Acertou!', 'acerto', 2000, true); }
+    if (b) { estoura(b.obj.position, b.cor); recolhe(b, 8); }
     if (b || p.vida <= 0) { cena.remove(p.obj); pedras.splice(i, 1); }
   }
   for (let i = faiscas.length - 1; i >= 0; i--) {
@@ -512,8 +490,7 @@ function laco() {
   // o estilingue balança enquanto você anda
   if (velocidade > .5) fase += dt * 7;
   esticaElastico(atirandoAte - performance.now() > 200); // solta e volta a esticar
-  estilingue.position.y = velocidade > .5 ? -Math.abs(Math.sin(fase)) * .008 : 0;
-  if (alvo && Math.hypot(alvo.x - eu.x, alvo.y - eu.y) < 14) avisa('Estamos quase lá!', 'quase', 60000);
+  estilingue.position.y = -.07 - (velocidade > .5 ? Math.abs(Math.sin(fase)) * .008 : 0);
 
   $('estado').textContent = [
     avisoTeste || (origem ? 'GPS ±' + Math.round(precisao) + ' m' : 'Procurando GPS' + (precisao ? ' (±' + Math.round(precisao) + ' m)' : '') + '...'),
@@ -550,8 +527,7 @@ $('btIniciar').addEventListener('click', async () => {
     await cam.play(); temCamera = true;
   } catch (e) { console.warn(e); }
   try { await navigator.wakeLock.request('screen'); } catch (e) { /* sem suporte: a tela pode apagar */ }
-  $('inicio').style.display = 'none'; $('radar').style.display = $('mira').style.display = 'block'; estilingue.visible = true;
-  avisa('Ache o ponto amarelo. Eu aviso se vier bicho!', 'inicio', 60000, true); $('vidas').style.display = 'block';
+  $('inicio').style.display = 'none'; $('radar').style.display = $('mira').style.display = 'block'; estilingue.visible = true; $('vidas').style.display = 'block';
   ligado = true;
   laco();
 });
