@@ -13,7 +13,6 @@
   #cena { pointer-events: none; }
   #mira { position: fixed; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border: 3px solid rgba(255,255,255,.9); border-radius: 50%; box-shadow: 0 0 6px #000; pointer-events: none; display: none; }
   #mira.alvo { border-color: #ff5a3c; }
-  #mineu { position: fixed; left: 27%; bottom: -16vh; height: 52vh; transform: translateX(-50%); pointer-events: none; filter: drop-shadow(0 6px 14px rgba(0,0,0,.45)); display: none; }
   .chip { position: fixed; z-index: 3; background: rgba(12,20,30,.74); border-radius: 16px; padding: 8px 14px; pointer-events: none; }
   #distancia { left: 12px; top: calc(12px + env(safe-area-inset-top)); text-align: center; min-width: 132px; display: none; }
   #radar { position: fixed; right: 12px; top: calc(12px + env(safe-area-inset-top)); z-index: 3; width: 148px; height: 148px; pointer-events: none; display: none; }
@@ -41,7 +40,6 @@
 <canvas id="cena"></canvas>
 <div id="etiqueta"></div>
 <div id="mira"></div>
-<img id="mineu" src="../mineu-andar-2.png" alt="">
 <div class="chip" id="distancia"><b>--</b><span></span></div>
 <canvas id="radar"></canvas>
 <div class="chip" id="vidas"></div>
@@ -293,7 +291,7 @@ function atira() {
   atirandoAte = agora + 450;
   if (navigator.vibrate) navigator.vibrate(30);
   const o = peca(geoPedra, matPedra, 0, 0, 0, cena);
-  o.position.set(-.35, -.4, -1).applyQuaternion(camera.quaternion).add(camera.position); // sai do estilingue do Mineu
+  o.position.set(mineu.position.x + rumoZ * .3, .95, mineu.position.z - rumoX * .3); // sai do estilingue do Mineu
   const b = alvoNaMira(), destino = new THREE.Vector3();
   if (b) destino.copy(b.obj.position); else { camera.getWorldDirection(destino); destino.multiplyScalar(14).add(camera.position); }
   pedras.push({ obj: o, vel: destino.sub(o.position).normalize().multiplyScalar(16), vida: 1.3 });
@@ -378,10 +376,36 @@ function redimensiona() {
 addEventListener('resize', redimensiona); redimensiona();
 $('cam').addEventListener('loadedmetadata', redimensiona); $('cam').addEventListener('resize', redimensiona);
 
-const quadros = [1, 2, 3, 2].map((n) => { const i = new Image(); i.src = '../mineu-andar-' + n + '.png'; return i.src; });
+// o Mineu fica em pé no chão, 2,5 m à frente e no centro
+const MINEU_M = 2.5, MINEU_ALTURA = 1.2;
+const carrega = new THREE.TextureLoader();
+function desenhoMineu(nome) {
+  return carrega.load('../mineu-' + nome + '.png', (tx) => { tx.colorSpace = THREE.SRGBColorSpace; });
+}
+const passosMineu = [1, 2, 3, 2].map((n) => n === 2 ? null : desenhoMineu('andar-' + n));
+passosMineu[1] = passosMineu[3] = desenhoMineu('andar-2');
+const tiroMineu = desenhoMineu('estilingue-2');
+const mineu = new THREE.Group(); mineu.visible = false; cena.add(mineu);
+const corpoMineu = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ transparent: true, alphaTest: .35, side: THREE.DoubleSide }));
+corpoMineu.visible = false; mineu.add(corpoMineu);
+const sombraMineu = new THREE.Mesh(new THREE.CircleGeometry(.34, 28), liso(0x000000, .45)); sombraMineu.rotation.x = -Math.PI / 2; sombraMineu.scale.y = .6; sombraMineu.position.y = .006; mineu.add(sombraMineu);
+let rumoX = 0, rumoZ = -1;
+function poeMineu(desenho, pulo) {
+  camera.getWorldDirection(vFrente);
+  let x = vFrente.x, z = vFrente.z;
+  if (Math.hypot(x, z) < .25) { v.set(0, 1, 0).applyQuaternion(camera.quaternion); const lado = vFrente.y < 0 ? 1 : -1; x = v.x * lado; z = v.z * lado; } // olhando quase reto para baixo
+  const c = Math.hypot(x, z) || 1; rumoX = x / c; rumoZ = z / c;
+  mineu.position.set(eu.x + rumoX * MINEU_M, 0, eu.y + rumoZ * MINEU_M);
+  mineu.rotation.y = Math.atan2(-rumoX, -rumoZ);
+  const img = desenho.image;
+  if (!img || !img.width) return;
+  if (corpoMineu.material.map !== desenho) { corpoMineu.material.map = desenho; corpoMineu.material.needsUpdate = true; }
+  corpoMineu.scale.set(MINEU_ALTURA * img.width / img.height, MINEU_ALTURA, 1);
+  corpoMineu.position.y = MINEU_ALTURA / 2 + pulo;
+  corpoMineu.visible = true;
+}
 const relogio = new THREE.Clock(), antes = new THREE.Vector2();
-let fase = 0, quadroAtual = '';
-new Image().src = '../mineu-estilingue-2.png';
+let fase = 0;
 function laco() {
   const dt = Math.min(relogio.getDelta(), .1), t = relogio.elapsedTime;
   camera.getWorldDirection(vFrente);
@@ -449,9 +473,8 @@ function laco() {
   const andando = velocidade > .5;
   if (andando) fase += dt * Math.min(2.2, .6 + velocidade * .5);
   const q = andando ? Math.floor(fase * 4) % 4 : 1;
-  const desenho = performance.now() < atirandoAte ? '../mineu-estilingue-2.png' : quadros[q];
-  if (desenho !== quadroAtual) { quadroAtual = desenho; $('mineu').src = desenho; }
-  $('mineu').style.transform = 'translateX(-50%) translateY(' + (andando ? Math.abs(Math.sin(fase * Math.PI * 4)) * -10 : 0) + 'px)';
+  mineu.visible = true;
+  poeMineu(performance.now() < atirandoAte ? tiroMineu : passosMineu[q], andando ? Math.abs(Math.sin(fase * Math.PI * 4)) * .025 : 0);
 
   $('estado').textContent = [
     avisoTeste || (origem ? 'GPS ±' + Math.round(precisao) + ' m' : 'Procurando GPS' + (precisao ? ' (±' + Math.round(precisao) + ' m)' : '') + '...'),
@@ -488,7 +511,7 @@ $('btIniciar').addEventListener('click', async () => {
     await cam.play(); temCamera = true;
   } catch (e) { console.warn(e); }
   try { await navigator.wakeLock.request('screen'); } catch (e) { /* sem suporte: a tela pode apagar */ }
-  $('inicio').style.display = 'none'; $('mineu').style.display = 'block'; $('radar').style.display = $('mira').style.display = 'block'; $('vidas').style.display = 'block';
+  $('inicio').style.display = 'none'; $('radar').style.display = $('mira').style.display = 'block'; $('vidas').style.display = 'block';
   ligado = true;
   laco();
 });
