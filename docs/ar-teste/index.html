@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Mineu em 1ª pessoa (teste)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; background: #0d1620; color: #fff; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; touch-action: none; }
+  #cam, #cena { position: fixed; inset: 0; width: 100%; height: 100%; }
+  #cam { object-fit: cover; background: linear-gradient(#5d8fc4 0%, #9cc3e0 49%, #5f7d4a 51%, #34482c 100%); }
+  #cena { pointer-events: none; }
+  #mira { position: fixed; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border: 3px solid rgba(255,255,255,.9); border-radius: 50%; box-shadow: 0 0 6px #000; pointer-events: none; display: none; }
+  #mira.alvo { border-color: #ff5a3c; }
+  #mineu { position: fixed; left: 27%; bottom: -16vh; height: 52vh; transform: translateX(-50%); pointer-events: none; filter: drop-shadow(0 6px 14px rgba(0,0,0,.45)); display: none; }
+  .chip { position: fixed; z-index: 3; background: rgba(12,20,30,.74); border-radius: 16px; padding: 8px 14px; pointer-events: none; }
+  #distancia { left: 12px; top: calc(12px + env(safe-area-inset-top)); text-align: center; min-width: 132px; display: none; }
+  #radar { position: fixed; right: 12px; top: calc(12px + env(safe-area-inset-top)); z-index: 3; width: 148px; height: 148px; pointer-events: none; display: none; }
+  #vidas { left: 12px; top: calc(92px + env(safe-area-inset-top)); font-size: 18px; letter-spacing: 2px; display: none; }
+  #dano { position: fixed; inset: 0; z-index: 2; pointer-events: none; box-shadow: inset 0 0 90px 30px #e0362a; opacity: 0; transition: opacity .25s; }
+  #distancia b { display: block; font-size: 34px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  #distancia span { font-size: 13px; font-weight: 700; }
+  #estado { left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); text-align: center; font-size: 12px; margin: 0 auto; width: fit-content; max-width: calc(100% - 24px); }
+  #etiqueta { position: fixed; left: 0; top: 0; transform: translate(-50%, -100%); background: #ffd23f; color: #221a00; font-weight: 800; font-size: 14px; border-radius: 999px; padding: 4px 12px; pointer-events: none; display: none; white-space: nowrap; }
+  #vira { position: fixed; top: 44%; z-index: 3; background: #ffd23f; color: #221a00; font-weight: 800; border-radius: 999px; padding: 12px 18px; font-size: 17px; pointer-events: none; display: none; }
+  #andar { position: fixed; right: 16px; bottom: calc(70px + env(safe-area-inset-bottom)); z-index: 4; width: 84px; height: 84px; border-radius: 50%; border: 3px solid #fff; background: rgba(12,20,30,.6); color: #fff; font: 800 14px system-ui; display: none; touch-action: none; }
+  .tela { position: fixed; inset: 0; z-index: 10; background: #0d1620; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 28px; text-align: center; }
+  .tela h1 { font-size: 27px; }
+  .tela p { max-width: 340px; line-height: 1.45; color: #c4d3e0; font-size: 15px; }
+  .tela button { font: inherit; font-size: 18px; font-weight: 800; color: #10210f; background: #8ee06a; border: 0; border-radius: 999px; padding: 16px 34px; }
+  #opcoes { display: flex; gap: 10px; }
+  #opcoes button { font-size: 16px; padding: 10px 18px; background: transparent; color: #fff; border: 2px solid #52677c; }
+  #opcoes button[aria-pressed="true"] { background: #ffd23f; border-color: #ffd23f; color: #221a00; }
+  #chegada { display: none; background: rgba(13,22,32,.88); }
+  #chegada img { width: 200px; }
+</style>
+</head>
+<body>
+<video id="cam" playsinline muted autoplay></video>
+<canvas id="cena"></canvas>
+<div id="etiqueta"></div>
+<div id="mira"></div>
+<img id="mineu" src="../mineu-andar-2.png" alt="">
+<div class="chip" id="distancia"><b>--</b><span></span></div>
+<canvas id="radar"></canvas>
+<div class="chip" id="vidas"></div>
+<div id="dano"></div>
+<div id="vira"></div>
+<button id="andar" type="button">▲<br>ANDAR</button>
+<div class="chip" id="estado"></div>
+
+<div class="tela" id="inicio">
+  <h1>Siga o Mineu</h1>
+  <p>Ande até o ponto. Olhe o mapinha para achar os bichos, mire a câmera e toque para atirar.</p>
+  <p>Onde estão os pontos:</p>
+  <div id="opcoes">
+    <button type="button" data-m="0" aria-pressed="true">Em casa</button>
+    <button type="button" data-m="20" aria-pressed="false">20 m</button>
+    <button type="button" data-m="40" aria-pressed="false">40 m</button>
+  </div>
+  <button id="btIniciar" type="button">Começar</button>
+  <p>Teste ao ar livre, segurando o celular em pé. Olhe sempre por onde anda.</p>
+</div>
+
+<div class="tela" id="chegada">
+  <img src="../mineu-comemora.png" alt="">
+  <h1 id="titulo">Chegamos!</h1>
+  <p id="resumo"></p>
+  <button id="btProximo" type="button">Próximo ponto</button>
+</div>
+
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const $ = (id) => document.getElementById(id);
+const OLHO = 1.6, CHEGOU_M = 6;
+const CASA = { lat: -30.0598501, lng: -51.1684861 };
+const PONTOS_CASA = [[-30.0595556, -51.1684267], [-30.059922, -51.168164], [-30.0597871, -51.1688498], [-30.0601378, -51.1686004]];
+const metros = (o, lat, lng) => [(lng - o.lng) * 111320 * Math.cos(o.lat * Math.PI / 180), -(lat - o.lat) * 110574];
+let proximoCasa = 0, vidas = 3;
+let dist = 0, teste = new URLSearchParams(location.search).has('teste');
+let temSensor = false, temBussola = false, temCamera = false, andandoBotao = false, ligado = false;
+let origem = null, precisao = null;
+const gps = new THREE.Vector2(), eu = new THREE.Vector2(); // metros: x = leste, y = sul (o "z" da cena)
+let alvo = null, inicioPerna = 0, andado = 0, velocidade = 0;
+
+// ---------- cena: a câmera virtual é o olho da pessoa ----------
+const renderer = new THREE.WebGLRenderer({ canvas: $('cena'), alpha: true, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const cena = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(66, 1, 0.1, 600);
+cena.add(new THREE.HemisphereLight(0xffffff, 0x445533, 2.4));
+
+const liso = (cor, op) => new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide });
+// o ponto: coluna de luz, cristal girando e anel no chão
+const ponto = new THREE.Group(); ponto.visible = false; cena.add(ponto);
+const coluna = new THREE.Mesh(new THREE.CylinderGeometry(.28, .5, 14, 24, 1, true), liso(0xffd23f, .34)); coluna.position.y = 7; ponto.add(coluna);
+const cristal = new THREE.Mesh(new THREE.OctahedronGeometry(.45), new THREE.MeshStandardMaterial({ color: 0x37d8ff, emissive: 0x0b6f95, roughness: .25, metalness: .35 })); cristal.position.y = 1.5; ponto.add(cristal);
+const anel = new THREE.Mesh(new THREE.RingGeometry(1.2, 1.5, 48), liso(0xffd23f, .85)); anel.rotation.x = -Math.PI / 2; anel.position.y = .02; ponto.add(anel);
+// rastro no chão apontando o caminho
+const forma = new THREE.Shape(); forma.moveTo(0, .45); forma.lineTo(.4, -.15); forma.lineTo(.4, -.4); forma.lineTo(0, .12); forma.lineTo(-.4, -.4); forma.lineTo(-.4, -.15);
+const geoSeta = new THREE.ShapeGeometry(forma); geoSeta.rotateX(-Math.PI / 2); // aponta para -z
+const rastro = Array.from({ length: 8 }, () => { const m = new THREE.Mesh(geoSeta, liso(0xffffff, .8)); m.visible = false; cena.add(m); return m; });
+
+// ---------- sensores de giro e bússola ----------
+const euler = new THREE.Euler(), qTela = new THREE.Quaternion(), qEmPe = new THREE.Quaternion(-Math.SQRT1_2, 0, 0, Math.SQRT1_2), eixoZ = new THREE.Vector3(0, 0, 1);
+const RAD = Math.PI / 180, vFrente = new THREE.Vector3(), v = new THREE.Vector3();
+let desvio = null, absoluto = false; // desvio: correção para o zero da orientação virar o norte (iPhone)
+const difGraus = (a, b) => ((a - b + 540) % 360) - 180;
+function aplica(e) {
+  const tela = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+  euler.set(e.beta * RAD, (e.alpha + (desvio || 0)) * RAD, -e.gamma * RAD, 'YXZ');
+  camera.quaternion.setFromEuler(euler).multiply(qEmPe).multiply(qTela.setFromAxisAngle(eixoZ, -tela * RAD));
+  temSensor = true;
+}
+function aoAbsoluto(e) { if (e.alpha === null) return; absoluto = true; temBussola = true; desvio = 0; aplica(e); } // Android
+function aoOrientar(e) {
+  if (e.alpha === null || e.beta === null || absoluto) return;
+  const rumo = e.webkitCompassHeading; // iPhone
+  if (typeof rumo === 'number' && rumo >= 0) {
+    const novo = difGraus(360 - rumo, e.alpha);
+    if (desvio === null) desvio = novo;
+    else if (e.beta < 75) desvio += difGraus(novo, desvio) * .03; // só corrige quando a bússola é confiável (celular não muito em pé)
+    temBussola = true;
+  } else if (e.absolute) temBussola = true;
+  aplica(e);
+}
+// sem sensor (computador): arrastar para olhar em volta
+let yaw = 0, pitch = 0, arrasto = null;
+addEventListener('pointerdown', (e) => { if (ligado && e.target.tagName !== 'BUTTON') arrasto = { x: e.clientX, y: e.clientY, andou: 0 }; });
+addEventListener('pointermove', (e) => {
+  if (!arrasto) return;
+  arrasto.andou += Math.abs(e.clientX - arrasto.x) + Math.abs(e.clientY - arrasto.y);
+  if (temSensor) return;
+  yaw += (e.clientX - arrasto.x) * .004; pitch = Math.max(-1.2, Math.min(1.2, pitch + (e.clientY - arrasto.y) * .004));
+  arrasto.x = e.clientX; arrasto.y = e.clientY;
+  camera.quaternion.setFromEuler(new THREE.Euler(pitch, yaw, 0, 'YXZ'));
+});
+addEventListener('pointerup', () => { if (arrasto && arrasto.andou < 14) atira(); arrasto = null; andandoBotao = false; });
+addEventListener('pointercancel', () => { arrasto = null; andandoBotao = false; });
+$('andar').addEventListener('pointerdown', () => { andandoBotao = true; });
+
+// ---------- GPS ----------
+function ligaGPS() {
+  if (teste) return modoTeste('Modo teste: segure ANDAR');
+  if (!navigator.geolocation) return modoTeste('Sem GPS: segure ANDAR');
+  navigator.geolocation.watchPosition((p) => {
+    const { latitude: lat, longitude: lng, accuracy } = p.coords;
+    precisao = accuracy;
+    if (!origem) {
+      if (accuracy > 60) return; // em casa o sinal é fraco
+      origem = { lat, lng };
+      if (dist === 0) { // em casa: se estiver longe demais, cria pontos por perto
+        if (Math.hypot(...metros(CASA, lat, lng)) < 300) origem = CASA; else { dist = 30; avisoTeste = ''; }
+      }
+    }
+    gps.set(...metros(origem, lat, lng));
+  }, (err) => { console.warn(err); if (!origem) modoTeste('GPS não liberado: segure ANDAR'); }, { enableHighAccuracy: true, maximumAge: 0 });
+}
+let avisoTeste = '';
+function modoTeste(texto) { teste = true; avisoTeste = texto; origem = dist === 0 ? CASA : { lat: 0, lng: 0 }; $('andar').style.display = 'block'; }
+
+// ---------- o ponto ----------
+let esperaBussola = 0;
+function criaPonto(girar) {
+  if (dist === 0) {
+    let p;
+    do { p = PONTOS_CASA[proximoCasa++ % PONTOS_CASA.length]; alvo = new THREE.Vector2(...metros(CASA, p[0], p[1])); } while (alvo.distanceTo(eu) < CHEGOU_M + 4);
+  } else {
+    camera.getWorldDirection(vFrente);
+    const ang = Math.atan2(vFrente.z, vFrente.x) + girar;
+    alvo = new THREE.Vector2(eu.x + Math.cos(ang) * dist, eu.y + Math.sin(ang) * dist);
+  }
+  inicioPerna = performance.now(); andado = 0; ponto.visible = true;
+}
+function chegou() {
+  $('titulo').textContent = 'Chegamos!'; $('btProximo').textContent = 'Próximo ponto';
+  const seg = Math.round((performance.now() - inicioPerna) / 1000);
+  $('resumo').textContent = 'Vocês andaram ' + Math.round(andado) + ' m em ' + Math.floor(seg / 60) + ' min ' + (seg % 60) + ' s.';
+  $('chegada').style.display = 'flex'; alvo = null; ponto.visible = false;
+  if (navigator.vibrate) navigator.vibrate([80, 60, 80, 60, 200]);
+}
+$('btProximo').addEventListener('click', () => {
+  $('chegada').style.display = 'none';
+  if (vidas <= 0) { vidas = 3; bichos.forEach((b, i) => recolhe(b, 5 + i * 3)); return; }
+  criaPonto((Math.random() < .5 ? -1 : 1) * (.8 + Math.random()));
+});
+
+// ---------- bichos: aparecem em volta, vêm na sua direção; dá para atirar ou fugir ----------
+const mat = (cor) => new THREE.MeshStandardMaterial({ color: cor, roughness: .55 });
+function peca(geo, m, x, y, z, pai) { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); pai.add(o); return o; }
+function criaBicho(cor) {
+  const g = new THREE.Group(), corpo = new THREE.Group(); g.add(corpo);
+  peca(new THREE.SphereGeometry(.45, 28, 20), mat(cor), 0, 0, 0, corpo).scale.set(1, 1.12, 1);
+  [-1, 1].forEach((l) => {
+    peca(new THREE.SphereGeometry(.11, 16, 12), mat(0xffffff), l * .16, .13, .39, corpo);
+    peca(new THREE.SphereGeometry(.054, 12, 10), mat(0x111111), l * .16, .13, .49, corpo);
+    peca(new THREE.ConeGeometry(.1, .3, 12), mat(0xf4ead2), l * .25, .56, 0, corpo).rotation.z = -l * .45;
+    peca(new THREE.SphereGeometry(.14, 12, 10), mat(cor), l * .21, -.52, .07, corpo);
+  });
+  peca(new THREE.TorusGeometry(.14, .035, 8, 20, Math.PI), mat(0x111111), 0, -.1, .43, corpo).rotation.z = Math.PI;
+  const chao = peca(new THREE.CircleGeometry(.5, 24), liso(0x000000, .3), 0, -.68, 0, g); chao.rotation.x = -Math.PI / 2;
+  g.visible = false; g.userData.corpo = corpo; cena.add(g);
+  return g;
+}
+const bichos = [0x6cc04a, 0x9b59d0, 0xf08a24].map((cor, i) => ({ obj: criaBicho(cor), cor, pos: new THREE.Vector2(), vivo: false, espera: 4 + i * 5 }));
+function recolhe(b, espera) { b.vivo = false; b.obj.visible = false; b.espera = espera; }
+function nasce(b) {
+  const a = Math.random() * Math.PI * 2, r = 12 + Math.random() * 10;
+  b.pos.set(eu.x + Math.cos(a) * r, eu.y + Math.sin(a) * r); b.vivo = true; b.obj.visible = true;
+}
+function mostraVidas() { $('vidas').textContent = '❤️'.repeat(Math.max(0, vidas)) + '🤍'.repeat(3 - Math.max(0, vidas)); }
+function levaDano() {
+  vidas--; $('dano').style.opacity = 1; setTimeout(() => { $('dano').style.opacity = 0; }, 450);
+  if (navigator.vibrate) navigator.vibrate([200, 80, 200]);
+  if (vidas <= 0) {
+    $('titulo').textContent = 'Os bichos pegaram vocês!'; $('resumo').textContent = 'Fiquem de olho no mapinha.';
+    $('btProximo').textContent = 'Voltar ao jogo'; $('chegada').style.display = 'flex';
+  }
+}
+
+// ---------- pedra do estilingue ----------
+const pedras = [], faiscas = [], geoPedra = new THREE.DodecahedronGeometry(.09), matPedra = mat(0x8a8478);
+let atirandoAte = 0;
+function alvoNaMira() {
+  camera.getWorldDirection(vFrente);
+  let melhor = null, menor = 10 * RAD;
+  bichos.forEach((b) => { if (!b.vivo) return; const d = vFrente.angleTo(v.copy(b.obj.position).sub(camera.position)); if (d < menor) { menor = d; melhor = b; } });
+  return melhor;
+}
+function atira() {
+  const agora = performance.now();
+  if (agora < atirandoAte || $('chegada').style.display === 'flex') return;
+  atirandoAte = agora + 450;
+  if (navigator.vibrate) navigator.vibrate(30);
+  const o = peca(geoPedra, matPedra, 0, 0, 0, cena);
+  o.position.set(-.35, -.4, -1).applyQuaternion(camera.quaternion).add(camera.position); // sai do estilingue do Mineu
+  const b = alvoNaMira(), destino = new THREE.Vector3();
+  if (b) destino.copy(b.obj.position); else { camera.getWorldDirection(destino); destino.multiplyScalar(14).add(camera.position); }
+  pedras.push({ obj: o, vel: destino.sub(o.position).normalize().multiplyScalar(16), vida: 1.3 });
+}
+function estoura(pos, cor) {
+  for (let i = 0; i < 24; i++) {
+    const f = peca(new THREE.SphereGeometry(.05, 6, 6), new THREE.MeshBasicMaterial({ color: i % 2 ? cor : 0xffffff }), pos.x, pos.y, pos.z, cena);
+    faiscas.push({ obj: f, vel: new THREE.Vector3().randomDirection().multiplyScalar(1.2 + Math.random() * 2), vida: .8 });
+  }
+}
+function andaBichos(dt, t) {
+  const pausado = $('chegada').style.display === 'flex' || !origem;
+  bichos.forEach((b, i) => {
+    if (pausado) return;
+    if (!b.vivo) { if ((b.espera -= dt) <= 0) nasce(b); return; }
+    const dx = eu.x - b.pos.x, dz = eu.y - b.pos.y, d = Math.hypot(dx, dz);
+    if (d > 35) return nasce(b); // ficou muito para trás: volta mais perto
+    b.pos.x += dx / d * .6 * dt; b.pos.y += dz / d * .6 * dt;
+    b.obj.position.set(b.pos.x, .68, b.pos.y); b.obj.rotation.y = Math.atan2(dx, dz);
+    b.obj.userData.corpo.position.y = Math.abs(Math.sin(t * 3 + i * 2)) * .16;
+    if (d < 2) { recolhe(b, 6); levaDano(); }
+  });
+  for (let i = pedras.length - 1; i >= 0; i--) {
+    const p = pedras[i]; p.obj.position.addScaledVector(p.vel, dt); p.vida -= dt;
+    const b = bichos.find((x) => x.vivo && x.obj.position.distanceTo(p.obj.position) < .7);
+    if (b) { estoura(b.obj.position, b.cor); recolhe(b, 8); }
+    if (b || p.vida <= 0) { cena.remove(p.obj); pedras.splice(i, 1); }
+  }
+  for (let i = faiscas.length - 1; i >= 0; i--) {
+    const f = faiscas[i]; f.obj.position.addScaledVector(f.vel, dt); f.vel.y -= 3 * dt; f.vida -= dt;
+    if (f.vida <= 0) { cena.remove(f.obj); f.obj.geometry.dispose(); f.obj.material.dispose(); faiscas.splice(i, 1); }
+  }
+}
+
+// ---------- mapinha: visão de cima; o que está para cima é para onde a câmera aponta ----------
+const cvR = $('radar'), r2 = cvR.getContext('2d'), ALCANCE = 25, R = 70;
+cvR.width = cvR.height = 148 * 2; r2.scale(2, 2);
+function desenhaRadar(fx, fz) {
+  const frente = Math.atan2(fz, fx);
+  r2.clearRect(0, 0, 148, 148); r2.save(); r2.translate(74, 74);
+  r2.fillStyle = 'rgba(12,20,30,.72)'; r2.strokeStyle = 'rgba(255,255,255,.55)'; r2.lineWidth = 2;
+  r2.beginPath(); r2.arc(0, 0, R, 0, 7); r2.fill(); r2.stroke();
+  r2.fillStyle = 'rgba(255,255,255,.16)'; r2.beginPath(); r2.moveTo(0, 0); r2.arc(0, 0, R, -Math.PI / 2 - .42, -Math.PI / 2 + .42); r2.fill();
+  const bolinha = (x, z, cor, tam) => {
+    const dx = x - eu.x, dz = z - eu.y, d = Math.hypot(dx, dz), a = Math.atan2(dz, dx) - frente, k = Math.min(d / ALCANCE, .92) * R;
+    r2.fillStyle = cor; r2.beginPath(); r2.arc(Math.sin(a) * k, -Math.cos(a) * k, tam, 0, 7); r2.fill();
+  };
+  if (alvo) bolinha(alvo.x, alvo.y, '#ffd23f', 8);
+  bichos.forEach((b) => { if (b.vivo) bolinha(b.pos.x, b.pos.y, '#ff4b3a', 6); });
+  r2.fillStyle = '#fff'; r2.beginPath(); r2.moveTo(0, -8); r2.lineTo(6, 6); r2.lineTo(-6, 6); r2.fill();
+  r2.restore();
+}
+
+// ---------- laço ----------
+function redimensiona() {
+  renderer.setSize(innerWidth, innerHeight, false);
+  camera.aspect = innerWidth / innerHeight; camera.fov = innerHeight > innerWidth ? 66 : 46; camera.updateProjectionMatrix();
+}
+addEventListener('resize', redimensiona); redimensiona();
+
+const quadros = [1, 2, 3, 2].map((n) => { const i = new Image(); i.src = '../mineu-andar-' + n + '.png'; return i.src; });
+const relogio = new THREE.Clock(), antes = new THREE.Vector2();
+let fase = 0, quadroAtual = '';
+new Image().src = '../mineu-estilingue-2.png';
+function laco() {
+  const dt = Math.min(relogio.getDelta(), .1), t = relogio.elapsedTime;
+  camera.getWorldDirection(vFrente);
+  const fx = vFrente.x, fz = vFrente.z, comp = Math.hypot(fx, fz) || 1;
+  if (teste && andandoBotao) { gps.x += fx / comp * 3 * dt; gps.y += fz / comp * 3 * dt; }
+  antes.copy(eu); eu.lerp(gps, 1 - Math.exp(-dt * (teste ? 12 : 1.8))); // desliza, sem pulos
+  const passo = eu.distanceTo(antes);
+  velocidade += ((dt ? passo / dt : 0) - velocidade) * Math.min(1, dt * 4);
+  camera.position.set(eu.x, OLHO, eu.y);
+
+  if (!alvo && origem && $('chegada').style.display !== 'flex' && !ponto.visible) {
+    esperaBussola += dt;
+    if (teste || temBussola || esperaBussola > 4) { eu.copy(gps); criaPonto(0); }
+  }
+
+  const etiqueta = $('etiqueta'), vira = $('vira');
+  etiqueta.style.display = vira.style.display = 'none';
+  rastro.forEach((m) => { m.visible = false; });
+  if (alvo) {
+    if (velocidade > .3) andado += passo;
+    const dx = alvo.x - eu.x, dz = alvo.y - eu.y, d = Math.hypot(dx, dz);
+    ponto.position.set(alvo.x, 0, alvo.y);
+    const s = Math.max(1, d / 14); // de longe o ponto cresce para continuar visível
+    cristal.scale.setScalar(s); cristal.position.y = 1.5 + Math.sin(t * 2) * .12; cristal.rotation.y = t * 1.6;
+    coluna.scale.set(s, 1, s); anel.scale.setScalar(1 + Math.sin(t * 3) * .08);
+    rastro.forEach((m, i) => {
+      const r = 3 + i * 1.8; if (r > d - 2) return;
+      m.visible = true; m.position.set(eu.x + dx / d * r, .03, eu.y + dz / d * r); m.rotation.y = Math.atan2(-dx, -dz);
+      m.material.opacity = .35 + .55 * Math.max(0, Math.sin(t * 5 - i * .9));
+    });
+
+    // etiqueta em cima do ponto, ou aviso para virar
+    camera.updateMatrixWorld();
+    const lado = difGraus(Math.atan2(dz, dx) / RAD, Math.atan2(fz, fx) / RAD); // positivo = à direita
+    v.set(alvo.x, 1.5 + .9 * s, alvo.y).project(camera);
+    if (v.z < 1 && Math.abs(v.x) < .9 && Math.abs(v.y) < .9) {
+      etiqueta.style.display = 'block'; etiqueta.textContent = Math.round(d) + ' m';
+      etiqueta.style.left = (v.x + 1) / 2 * innerWidth + 'px'; etiqueta.style.top = (1 - v.y) / 2 * innerHeight + 'px';
+    } else if (Math.abs(lado) > 25) {
+      vira.style.display = 'block'; vira.textContent = lado > 0 ? 'Vire à direita ▶' : '◀ Vire à esquerda';
+      vira.style.right = lado > 0 ? '12px' : 'auto'; vira.style.left = lado > 0 ? 'auto' : '12px';
+    }
+    $('distancia').style.display = 'block';
+    $('distancia').firstElementChild.textContent = Math.round(d) + ' m';
+    $('distancia').lastElementChild.textContent = d < 12 ? 'Pegando fogo!' : d < 25 ? 'Quentinho' : d < 50 ? 'Morninho' : 'Frio';
+    if (d <= CHEGOU_M) chegou();
+  } else $('distancia').style.display = 'none';
+
+  andaBichos(dt, t);
+  $('mira').classList.toggle('alvo', !!alvoNaMira());
+  camera.getWorldDirection(vFrente);
+  desenhaRadar(fx, fz);
+  mostraVidas();
+
+  // o Mineu vai na frente: anda quando você anda, e puxa o estilingue quando atira
+  const andando = velocidade > .5;
+  if (andando) fase += dt * Math.min(2.2, .6 + velocidade * .5);
+  const q = andando ? Math.floor(fase * 4) % 4 : 1;
+  const desenho = performance.now() < atirandoAte ? '../mineu-estilingue-2.png' : quadros[q];
+  if (desenho !== quadroAtual) { quadroAtual = desenho; $('mineu').src = desenho; }
+  $('mineu').style.transform = 'translateX(-50%) translateY(' + (andando ? Math.abs(Math.sin(fase * Math.PI * 4)) * -10 : 0) + 'px)';
+
+  $('estado').textContent = [
+    avisoTeste || (origem ? 'GPS ±' + Math.round(precisao) + ' m' : 'Procurando GPS' + (precisao ? ' (±' + Math.round(precisao) + ' m)' : '') + '...'),
+    temCamera ? '' : 'sem câmera',
+    !temSensor ? 'arraste para olhar' : temBussola ? '' : 'sem bússola'
+  ].filter(Boolean).join(' · ');
+  renderer.render(cena, camera);
+  requestAnimationFrame(laco);
+}
+
+$('opcoes').addEventListener('click', (e) => {
+  if (!e.target.dataset.m) return;
+  dist = +e.target.dataset.m;
+  [...$('opcoes').children].forEach((b) => b.setAttribute('aria-pressed', b === e.target));
+});
+$('btIniciar').addEventListener('click', async () => {
+  $('btIniciar').textContent = 'Abrindo...';
+  // o iPhone só libera o sensor quando pedido direto no toque
+  try {
+    if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) await DeviceOrientationEvent.requestPermission();
+  } catch (e) { console.warn(e); }
+  addEventListener('deviceorientationabsolute', aoAbsoluto);
+  addEventListener('deviceorientation', aoOrientar);
+  ligaGPS();
+  try {
+    cam.srcObject = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+    await cam.play(); temCamera = true;
+  } catch (e) { console.warn(e); }
+  try { await navigator.wakeLock.request('screen'); } catch (e) { /* sem suporte: a tela pode apagar */ }
+  $('inicio').style.display = 'none'; $('mineu').style.display = 'block'; $('radar').style.display = $('mira').style.display = 'block'; $('vidas').style.display = 'block';
+  ligado = true;
+  laco();
+});
+</script>
+</body>
+</html>
