@@ -38,6 +38,8 @@
   #rumos button i { font-style: normal; font-size: 16px; line-height: 1; pointer-events: none; }
   #rumos button img { width: 20px; height: 20px; pointer-events: none; }
   #rumos button.sel { border-color: var(--cor); box-shadow: 0 0 0 2px var(--cor), 0 3px 8px rgba(0,0,0,.4); }
+  #paredes { position: fixed; right: 12px; top: calc(166px + env(safe-area-inset-top)); z-index: 4; display: none; font: 800 10px system-ui; border: 2px solid transparent; border-radius: 999px; padding: 5px 10px; background: rgba(12,20,30,.74); color: #fff; touch-action: manipulation; }
+  #paredes[aria-pressed="true"] { border-color: #4aa3ff; background: #1c4f86; }
   #cortina { position: fixed; inset: 0; z-index: 8; background: #000; opacity: 0; pointer-events: none; transition: opacity .3s; }
   .tela { position: fixed; inset: 0; z-index: 10; background: #0d1620; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 28px; text-align: center; }
   .tela h1 { font-size: 27px; }
@@ -64,6 +66,7 @@
   <button type="button" data-rumo="cura" style="--cor:#4fd86a"><i style="color:#1f9e45">✚</i>Cura</button>
   <button type="button" data-rumo="mamona" style="--cor:#ff9d3b"><img src="../natal/mamona.png" alt="">Mamona</button>
 </div>
+<button id="paredes" type="button" aria-pressed="false">Ver paredes</button>
 <div id="dano"></div>
 <button id="entrar" class="bt-jogo" type="button">⛺ Entrar na tenda</button>
 <button id="sair" class="bt-jogo" type="button">Sair da tenda</button>
@@ -98,6 +101,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { tendaHospital, mamoneira } from '../natal-props.js';
+import { criaPredios } from './predios.js';
 import { clone as clonaEsqueleto } from 'three/addons/utils/SkeletonUtils.js';
 
 const $ = (id) => document.getElementById(id);
@@ -120,6 +124,8 @@ const corteChao = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 const cena = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(66, 1, 0.1, 600);
 cena.add(new THREE.HemisphereLight(0xffffff, 0x445533, 2.4));
+const predios = criaPredios(cena, arrumaLugares);
+$('paredes').addEventListener('click', () => { const sim = $('paredes').getAttribute('aria-pressed') !== 'true'; $('paredes').setAttribute('aria-pressed', sim); predios.mostra(sim); });
 
 const liso = (cor, op) => new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide });
 // o ponto: coluna de luz, cristal girando e anel no chão
@@ -208,7 +214,8 @@ function ligaGPS() {
   }, (err) => { console.warn(err); if (!origem) modoTeste('GPS não liberado: segure ANDAR'); }, { enableHighAccuracy: true, maximumAge: 0 });
 }
 let avisoTeste = '';
-function modoTeste(texto) { teste = true; avisoTeste = texto; origem = dist === 0 ? CASA : { lat: 0, lng: 0 }; $('andar').style.display = 'block'; }
+function modoTeste(texto) { teste = true; avisoTeste = texto; const local = (new URLSearchParams(location.search).get('local') || '').split(',').map(Number);
+  origem = local[0] ? { lat: local[0], lng: local[1] } : dist === 0 ? CASA : { lat: 0, lng: 0 }; $('andar').style.display = 'block'; }
 
 // ---------- o ponto ----------
 let esperaBussola = 0;
@@ -216,10 +223,11 @@ function criaPonto(girar) {
   if (dist === 0) {
     let p;
     do { p = PONTOS_CASA[proximoCasa++ % PONTOS_CASA.length]; alvo = new THREE.Vector2(...metros(CASA, p[0], p[1])); } while (alvo.distanceTo(eu) < CHEGOU_M + 4);
+    predios.paraFora(alvo);
   } else {
     camera.getWorldDirection(vFrente);
     const ang = Math.atan2(vFrente.z, vFrente.x) + girar;
-    alvo = new THREE.Vector2(eu.x + Math.cos(ang) * dist, eu.y + Math.sin(ang) * dist);
+    alvo = predios.lugarLivre(eu, ang, dist);
   }
   inicioPerna = performance.now(); andado = 0; ponto.visible = true;
   if (!tendaPos) poeTenda();
@@ -277,7 +285,7 @@ function muda(b, fase) {
 function recolhePequeno(b, espera) { b.vivo = false; b.obj.visible = b.toca.visible = false; b.espera = espera; }
 function nascePequeno(b) {
   const a = Math.random() * Math.PI * 2, r = 9 + Math.random() * 6;
-  b.pos.set(eu.x + Math.cos(a) * r, eu.y + Math.sin(a) * r); b.vivo = true; b.toca.visible = true; muda(b, 'sai');
+  b.pos.copy(predios.lugarLivre(eu, a, r)); b.vivo = true; b.toca.visible = true; muda(b, 'sai');
 }
 function deixaMarca(x, z) {
   const o = peca(geoMarca, liso(0x4a2f17, .6), x, .008, z, cena); o.rotation.x = -Math.PI / 2;
@@ -290,7 +298,7 @@ function andaPequenos(dt, t) {
     if (d > 35) return nascePequeno(b);
     b.tempo += dt;
     if (b.fase === 'cava') { // anda por baixo da terra: só o montinho e o rastro aparecem
-      const anda = 1.3 * dt; b.pos.x += dx / d * anda; b.pos.y += dz / d * anda; b.andar -= anda;
+      const anda = 1.3 * dt; predios.anda(b.pos, dx, dz, anda); b.andar -= anda;
       if ((b.marca -= anda) <= 0) { b.marca = .55; deixaMarca(b.pos.x, b.pos.y); terra(b.pos.x, b.pos.y, 2); }
       b.toca.userData.monte.scale.set(1 + Math.sin(t * 18) * .08, .5 + Math.sin(t * 23) * .08, 1 + Math.cos(t * 18) * .08);
       if (b.andar <= 0 || d < 2) muda(b, 'sai');
@@ -355,7 +363,7 @@ function recolhe(b, espera) { b.vivo = false; b.obj.visible = b.sombra.visible =
 function nasce(b) {
   camera.getWorldDirection(vFrente); // vem de longe, mais ou menos da sua frente
   const a = Math.atan2(vFrente.z, vFrente.x) + (Math.random() - .5) * (b.nasceu ? 3.2 : 1), r = 17 + Math.random() * 7;
-  b.pos.set(eu.x + Math.cos(a) * r, eu.y + Math.sin(a) * r);
+  b.pos.copy(predios.lugarLivre(eu, a, r));
   b.vivo = b.nasceu = true; b.fase = 'anda'; b.tempo = 0;
   b.obj.visible = b.sombra.visible = true;
   b.obj.position.set(b.pos.x, b.tipo.voo, b.pos.y); b.sombra.position.set(b.pos.x, .011, b.pos.y);
@@ -431,12 +439,12 @@ function alvoNaMira() {
   camera.getWorldDirection(vFrente);
   let melhor = null, menor = 9;
   bichos.forEach((b) => {
-    if (!b.vivo || b.fase === 'morre') return;
+    if (!b.vivo || b.fase === 'morre' || predios.tampado(eu, b.pos.x, b.pos.y)) return;
     centro(b, v).sub(camera.position);
     const d = vFrente.angleTo(v), folga = Math.max(8 * RAD, Math.atan2(b.altura * .3, v.length()));
     if (d < folga && d < menor) { menor = d; melhor = b; }
   });
-  pequenos.forEach((b) => { if (!b.vivo || !b.obj.visible) return; const d = vFrente.angleTo(v.copy(b.obj.position).sub(camera.position)); if (d < 10 * RAD && d < menor) { menor = d; melhor = b; } });
+  pequenos.forEach((b) => { if (!b.vivo || !b.obj.visible || predios.tampado(eu, b.pos.x, b.pos.y)) return; const d = vFrente.angleTo(v.copy(b.obj.position).sub(camera.position)); if (d < 10 * RAD && d < menor) { menor = d; melhor = b; } });
   return melhor;
 }
 function atira() {
@@ -469,7 +477,7 @@ function andaBichos(dt, t) {
     if (d > 35) return nasce(b); // ficou muito para trás: volta mais perto
     b.obj.rotation.y = Math.atan2(dx, dz); // de frente para você
     let y = tipo.voo;
-    b.pos.x += dx / d * tipo.vel * dt; b.pos.y += dz / d * tipo.vel * dt;
+    predios.anda(b.pos, dx, dz, tipo.vel * dt);
     if (tipo.voo) y += Math.sin(t * 3) * .15;
     if (d < tipo.contato) { recolhe(b, 9); levaDano(); return; }
     b.obj.position.set(b.pos.x, y, b.pos.y); b.sombra.position.set(b.pos.x, .011, b.pos.y);
@@ -482,7 +490,7 @@ function andaBichos(dt, t) {
     if (b) { estoura(centro(b, v), b.tipo.cor); b.fase = 'morre'; b.tempo = 0; anima(b, 'Death', true); }
     const m = !b && pequenos.find((x) => x.vivo && x.obj.visible && x.obj.position.y > 0 && x.obj.position.distanceTo(q) < .7);
     if (m) { estoura(m.obj.position, m.cor); recolhePequeno(m, 10); }
-    if (b || m || p.vida <= 0) { cena.remove(p.obj); pedras.splice(i, 1); }
+    if (b || m || p.vida <= 0 || (q.y < 6 && predios.noPredio(q.x, q.z))) { cena.remove(p.obj); pedras.splice(i, 1); }
   }
   for (let i = faiscas.length - 1; i >= 0; i--) {
     const f = faiscas[i]; f.obj.position.addScaledVector(f.vel, dt); f.vel.y -= 3 * dt; f.vida -= dt;
@@ -492,15 +500,28 @@ function andaBichos(dt, t) {
 
 // ---------- tenda de cura: por fora no parque, por dentro uma sala para olhar em volta ----------
 const ENTRA_M = 6.5;
-let tendaPos = null, dentro = false;
+let tendaPos = null, tendaObj = null, mamonaObj = null, dentro = false;
 function poeTenda() {
   camera.getWorldDirection(vFrente);
   const a = Math.atan2(vFrente.z, vFrente.x) - .42; // um pouco à esquerda de onde você está olhando
-  tendaPos = new THREE.Vector2(eu.x + Math.cos(a) * 8, eu.y + Math.sin(a) * 8);
-  const t = tendaHospital(); t.position.set(tendaPos.x, 0, tendaPos.y); t.rotation.y = Math.atan2(eu.x - tendaPos.x, eu.y - tendaPos.y); // porta virada para você
+  tendaPos = predios.lugarLivre(eu, a, 8);
+  const t = tendaObj = tendaHospital(); t.position.set(tendaPos.x, 0, tendaPos.y); t.rotation.y = Math.atan2(eu.x - tendaPos.x, eu.y - tendaPos.y); // porta virada para você
   const sombra = new THREE.Mesh(new THREE.CircleGeometry(2.5, 40), liso(0x000000, .34)); sombra.rotation.x = -Math.PI / 2; sombra.position.y = .008; t.add(sombra);
   cena.add(t);
   poeMamoneira();
+}
+
+// o mapa das construções chegou: tira de dentro ou de trás delas o que já estava colocado
+function arrumaLugares() {
+  if (alvo) predios.paraFora(alvo);
+  [[tendaPos, tendaObj], [mamonaPos, mamonaObj]].forEach(([pos, obj]) => {
+    if (!pos || (!predios.noPredio(pos.x, pos.y, 1.2) && !predios.tampado(eu, pos.x, pos.y))) return;
+    pos.copy(predios.lugarLivre(eu, Math.atan2(pos.y - eu.y, pos.x - eu.x), pos.distanceTo(eu)));
+    obj.position.set(pos.x, 0, pos.y);
+    if (obj === tendaObj) obj.rotation.y = Math.atan2(eu.x - pos.x, eu.y - pos.y);
+  });
+  bichos.forEach((b) => { if (b.vivo && predios.noPredio(b.pos.x, b.pos.y)) recolhe(b, 1); });
+  pequenos.forEach((b) => { if (b.vivo && predios.noPredio(b.pos.x, b.pos.y)) recolhePequeno(b, 1); });
 }
 
 const sala = new THREE.Scene(); sala.background = new THREE.Color(0x2b241c);
@@ -582,8 +603,8 @@ function avisoSala(texto, volta) {
 }
 function cortina(depois) { $('cortina').style.opacity = 1; setTimeout(() => { depois(); $('cortina').style.opacity = 0; }, 320); }
 function mostraParque(sim) {
-  ['radar', 'mira', 'estado'].forEach((id) => { $(id).style.display = sim ? '' : 'none'; });
-  if (sim) { $('radar').style.display = $('mira').style.display = 'block'; }
+  ['radar', 'mira', 'estado', 'paredes'].forEach((id) => { $(id).style.display = sim ? '' : 'none'; });
+  if (sim) { $('radar').style.display = $('mira').style.display = $('paredes').style.display = 'block'; }
   ['distancia', 'etiqueta'].forEach((id) => { if (!sim) $(id).style.display = 'none'; });
   $('andar').style.display = sim && teste ? 'block' : 'none';
 }
@@ -724,8 +745,8 @@ function pintaMunicao() { $('municao').lastElementChild.textContent = mamonas; }
 function poeMamoneira() {
   camera.getWorldDirection(vFrente);
   const a = Math.atan2(vFrente.z, vFrente.x) + .38; // um pouco à direita de onde você está olhando
-  mamonaPos = new THREE.Vector2(eu.x + Math.cos(a) * 13, eu.y + Math.sin(a) * 13);
-  const m = mamoneira(); m.scale.setScalar(.8); m.position.set(mamonaPos.x, 0, mamonaPos.y);
+  mamonaPos = predios.lugarLivre(eu, a, 13);
+  const m = mamonaObj = mamoneira(); m.scale.setScalar(.8); m.position.set(mamonaPos.x, 0, mamonaPos.y);
   const sombra = new THREE.Mesh(new THREE.CircleGeometry(1.5, 32), liso(0x000000, .34)); sombra.rotation.x = -Math.PI / 2; sombra.position.y = .012; m.add(sombra);
   cena.add(m);
 }
@@ -749,6 +770,7 @@ function desenhaRadar(fx, fz) {
     const dx = x - eu.x, dz = z - eu.y, d = Math.hypot(dx, dz), a = Math.atan2(dz, dx) - frente, k = Math.min(d / ALCANCE, .92) * R;
     r2.fillStyle = cor; r2.beginPath(); r2.arc(Math.sin(a) * k, -Math.cos(a) * k, tam, 0, 7); r2.fill();
   };
+  predios.desenha(r2, eu, frente, ALCANCE, R);
   const dst = destino();
   if (dst) { // linha tracejada até onde você está indo
     const dx = dst.x - eu.x, dz = dst.y - eu.y, a = Math.atan2(dz, dx) - frente, k = Math.min(Math.hypot(dx, dz) / ALCANCE, .92) * R;
@@ -801,6 +823,7 @@ function laco() {
   const passo = eu.distanceTo(antes);
   velocidade += ((dt ? passo / dt : 0) - velocidade) * Math.min(1, dt * 4);
   camera.position.set(eu.x, OLHO, eu.y);
+  predios.atualiza(eu, origem);
 
   if (!alvo && origem && $('chegada').style.display !== 'flex' && !ponto.visible) {
     esperaBussola += dt;
@@ -828,7 +851,7 @@ function laco() {
     camera.updateMatrixWorld();
     const lado = difGraus(Math.atan2(dz, dx) / RAD, Math.atan2(fz, fx) / RAD); // positivo = à direita
     v.set(alvo.x, 1.9 * s, alvo.y).project(camera);
-    if (v.z < 1 && Math.abs(v.x) < .9 && Math.abs(v.y) < .9) {
+    if (v.z < 1 && Math.abs(v.x) < .9 && Math.abs(v.y) < .9 && !predios.tampado(eu, alvo.x, alvo.y)) {
       etiqueta.style.display = 'block'; etiqueta.textContent = Math.round(d) + ' m';
       etiqueta.style.left = (v.x + 1) / 2 * innerWidth + 'px'; etiqueta.style.top = (1 - v.y) / 2 * innerHeight + 'px';
     }
@@ -889,7 +912,7 @@ $('btIniciar').addEventListener('click', async () => {
     await cam.play(); temCamera = true;
   } catch (e) { console.warn(e); }
   try { await navigator.wakeLock.request('screen'); } catch (e) { /* sem suporte: a tela pode apagar */ }
-  $('inicio').style.display = 'none'; $('radar').style.display = $('mira').style.display = 'block'; estilingue.visible = true; $('vidas').style.display = 'block';
+  $('inicio').style.display = 'none'; $('radar').style.display = $('mira').style.display = 'block'; estilingue.visible = true; $('vidas').style.display = $('paredes').style.display = 'block';
   ligado = true;
   laco();
 });
