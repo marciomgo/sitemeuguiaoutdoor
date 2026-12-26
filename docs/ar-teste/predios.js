@@ -59,10 +59,17 @@ export function criaPredios(cena, aoCarregar) {
     return pos;
   }
   // o jogador não entra em prédio: fica na calçada, do lado em que estava
+  // Ele é encostado sempre na mesma distância da parede: se empurrasse para mais longe, a imagem tremeria.
   function seguraFora(pos, antes) {
-    if (!predioEm(pos.x, pos.y)) return;
-    const fora = paraFora(pos.clone(), .8);
-    if (antes && !predioEm(antes.x, antes.y) && tampado(antes, fora.x, fora.y)) pos.copy(antes); else pos.copy(fora);
+    const M = .8;
+    for (let vez = 0; vez < 3 && noPredio(pos.x, pos.y, M - .001); vez++) {
+      let c = null, menor = 1e9;
+      lista.forEach((p) => p.pts.forEach((a, i) => { if (!i) return; const q = maisPerto(pos.x, pos.y, p.pts[i - 1], a), d = Math.hypot(q[0] - pos.x, q[1] - pos.y); if (d < menor) { menor = d; c = q; } }));
+      if (menor < .0001) { if (antes) pos.copy(antes); return; }
+      const sinal = predioEm(pos.x, pos.y) ? -1 : 1; // para o lado de fora da parede
+      pos.set(c[0] + (pos.x - c[0]) / menor * M * sinal, c[1] + (pos.y - c[1]) / menor * M * sinal);
+    }
+    if (antes && !predioEm(antes.x, antes.y) && tampado(antes, pos.x, pos.y)) pos.copy(antes); // não pula para o outro lado
   }
   // ---------- ruas e estacionamentos ----------
   function naRua(x, z, folga = 0) {

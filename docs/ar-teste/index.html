@@ -249,7 +249,7 @@ function chegou() {
 }
 $('btProximo').addEventListener('click', () => {
   $('chegada').style.display = 'none';
-  if (vidas <= 0) { vidas = 3; mamonas = Math.max(mamonas, 10); bichos.forEach((b, i) => recolhe(b, 5 + i * 6)); pequenos.forEach((b, i) => recolhePequeno(b, 8 + i * 6)); return; }
+  if (vidas <= 0) { vidas = 3; mamonas = 100; bichos.forEach((b, i) => recolhe(b, 5 + i * 6)); pequenos.forEach((b, i) => recolhePequeno(b, 8 + i * 6)); return; }
   criaPonto((Math.random() < .5 ? -1 : 1) * (.8 + Math.random()));
 });
 
@@ -744,7 +744,7 @@ function chamaNoPonto() {
 
 // ---------- para onde você está indo: ponto, cura ou mamona ----------
 const COR_RUMO = { ponto: '#ffd23f', cura: '#4fd86a', mamona: '#ff9d3b' };
-let rumo = 'ponto', mamonaPos = null, mamonas = 10, colhe = 0, avisoParque = 0;
+let rumo = 'ponto', mamonaPos = null, mamonas = 100, colhe = 0, avisoParque = 0;
 function destino() { return (rumo === 'cura' ? tendaPos : rumo === 'mamona' ? mamonaPos : null) || alvo; }
 function aviso(texto) {
   const el = $('avisoSala'); el.textContent = texto; el.style.display = 'block'; el.style.bottom = 'calc(250px + env(safe-area-inset-bottom))'; clearTimeout(avisoParque);
@@ -767,7 +767,7 @@ function poeMamoneira() {
   cena.add(m);
 }
 function colheMamonas(dt) { // perto da mamoneira a munição vai enchendo
-  if (!mamonaPos || mamonaPos.distanceTo(eu) > 4.5 || mamonas >= 30 || $('chegada').style.display === 'flex') { colhe = 0; return; }
+  if (!mamonaPos || mamonaPos.distanceTo(eu) > 4.5 || mamonas >= 100 || $('chegada').style.display === 'flex') { colhe = 0; return; }
   if ((colhe += dt * 3) < 1) return;
   colhe -= 1; mamonas++; pintaMunicao(); aviso('Colhendo mamonas… ' + mamonas);
   if (rumo === 'mamona') defineRumo('ponto');
