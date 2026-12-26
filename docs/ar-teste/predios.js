@@ -4,13 +4,15 @@ import * as THREE from 'three';
 
 const SERVIDORES = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
 const RAIO_BUSCA = 110;
+// meia largura de cada tipo de via onde passa carro (metros)
+const VIAS = { motorway: 7, trunk: 7, primary: 6, secondary: 6, tertiary: 5, residential: 4, unclassified: 4, living_street: 3.5, service: 2.5 };
 
-export function criaPredios(cena, aoCarregar) {
+export function criaPredios(cena, aoCarregar, temObstaculo = () => false) {
   const grupo = new THREE.Group(); cena.add(grupo);
   const invisivel = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide }); // só tapa: não pinta nada
   const tinta = new THREE.MeshBasicMaterial({ color: 0x4aa3ff, transparent: true, opacity: .3, depthWrite: false, side: THREE.DoubleSide });
   const risco = new THREE.LineBasicMaterial({ color: 0xbfe0ff });
-  let lista = [], centro = null, buscando = false, ultimaBusca = -1e9, visivel = false;
+  let lista = [], ruas = [], patios = [], centro = null, buscando = false, ultimaBusca = -1e9, visivel = false;
 
   // ---------- geometria no chão ----------
   function dentroDe(p, x, z) {
@@ -55,15 +57,40 @@ export function criaPredios(cena, aoCarregar) {
     }
     return pos;
   }
+  // ---------- ruas e estacionamentos ----------
+  function naRua(x, z, folga = 0) {
+    return ruas.some((v) => v.pts.some((b, i) => { if (!i) return false; const [px, pz] = maisPerto(x, z, v.pts[i - 1], b); return Math.hypot(px - x, pz - z) < v.meia + folga; }))
+      || patios.some((p) => dentroDe(p, x, z));
+  }
+  const cruzam = (eu, x, z, [ax, az], [bx, bz]) => lado(eu.x, eu.y, x, z, ax, az) * lado(eu.x, eu.y, x, z, bx, bz) < 0 && lado(ax, az, bx, bz, eu.x, eu.y) * lado(ax, az, bx, bz, x, z) < 0;
+  // para chegar lá precisa atravessar uma rua? (via interna, "service", não conta)
+  function atravessaRua(eu, x, z) { return ruas.some((v) => v.publica && v.pts.some((b, i) => i && cruzam(eu, x, z, v.pts[i - 1], b))); }
+  // um lugar bom para colocar tenda, mamoneira ou ponto
+  const serve = (x, z) => !noPredio(x, z, 1.2) && !naRua(x, z, 1) && !temObstaculo(x, z);
   // um lugar à vista, a uns "r" metros, o mais perto possível da direção "ang"
   function lugarLivre(eu, ang, r) {
-    for (const escala of [1, .7, .45]) {
-      for (const giro of [0, .35, -.35, .7, -.7, 1.1, -1.1, 1.6, -1.6, 2.3, -2.3, 3.14]) {
-        const x = eu.x + Math.cos(ang + giro) * r * escala, z = eu.y + Math.sin(ang + giro) * r * escala;
-        if (!noPredio(x, z, 1.2) && !tampado(eu, x, z)) return new THREE.Vector2(x, z);
+    for (const rigor of [2, 1]) { // primeiro sem atravessar rua; se não der, só fora de rua, prédio e carro
+      for (const escala of [1, .7, .45]) {
+        for (const giro of [0, .35, -.35, .7, -.7, 1.1, -1.1, 1.6, -1.6, 2.3, -2.3, 3.14]) {
+          const x = eu.x + Math.cos(ang + giro) * r * escala, z = eu.y + Math.sin(ang + giro) * r * escala;
+          if (serve(x, z) && !tampado(eu, x, z) && (rigor < 2 || !atravessaRua(eu, x, z))) return new THREE.Vector2(x, z);
+        }
       }
     }
     return paraFora(new THREE.Vector2(eu.x + Math.cos(ang) * r, eu.y + Math.sin(ang) * r));
+  }
+  // um lugar fixo que caiu em rua ou estacionamento vai para o canto livre mais próximo
+  function tiraDaRua(pos, eu) {
+    if (!naRua(pos.x, pos.y, 1)) return pos;
+    for (const rigor of [2, 1]) { // de preferência do mesmo lado da rua que o jogador
+      for (let r = 2; r <= 20; r += 2) {
+        for (let k = 0; k < 16; k++) {
+          const x = pos.x + Math.cos(k * Math.PI / 8) * r, z = pos.y + Math.sin(k * Math.PI / 8) * r;
+          if (serve(x, z) && (rigor < 2 || !atravessaRua(eu, x, z))) return pos.set(x, z);
+        }
+      }
+    }
+    return pos;
   }
   // um passo na direção (dx, dz), contornando as paredes
   const ladoDoDesvio = new WeakMap(); // cada um segue contornando pelo mesmo lado, para não ficar indo e voltando
@@ -81,10 +108,17 @@ export function criaPredios(cena, aoCarregar) {
   // ---------- busca e montagem ----------
   function monta(elementos, origem) {
     grupo.children.forEach((g) => g.children.forEach((o) => o.geometry.dispose()));
-    grupo.clear(); lista = [];
+    grupo.clear(); lista = []; ruas = []; patios = [];
     const m = (q) => [(q.lon - origem.lng) * 111320 * Math.cos(origem.lat * Math.PI / 180), -(q.lat - origem.lat) * 110574];
     elementos.forEach((el) => {
       const t = el.tags || {};
+      if (!t.building) {
+        if (!el.geometry || el.geometry.length < 2) return;
+        const pts = el.geometry.map(m), meia = VIAS[t.highway];
+        if (meia) ruas.push({ pts, meia, publica: t.highway !== 'service' });
+        else if (t.amenity === 'parking') { const xs = pts.map((q) => q[0]), zs = pts.map((q) => q[1]); patios.push({ pts, fechado: true, min: [Math.min(...xs), Math.min(...zs)], max: [Math.max(...xs), Math.max(...zs)] }); }
+        return;
+      }
       const altura = parseFloat(t.height) || parseFloat(t['building:levels']) * 3 || 6;
       const contornos = el.type === 'way' ? [el.geometry] : (el.members || []).filter((x) => x.role === 'outer').map((x) => x.geometry);
       contornos.filter((c) => c && c.length > 1).forEach((c) => {
@@ -107,7 +141,7 @@ export function criaPredios(cena, aoCarregar) {
   }
   async function pede(lat, lng) {
     const onde = `(around:${RAIO_BUSCA},${lat.toFixed(5)},${lng.toFixed(5)})`;
-    const corpo = `[out:json][timeout:15];(way["building"]${onde};relation["building"]${onde};);out geom;`;
+    const corpo = `[out:json][timeout:15];(way["building"]${onde};relation["building"]${onde};way["highway"~"^(${Object.keys(VIAS).join('|')})$"]${onde};way["amenity"="parking"]${onde};);out geom;`;
     for (const url of SERVIDORES) {
       try {
         const r = await fetch(url, { method: 'POST', body: new URLSearchParams({ data: corpo }), signal: AbortSignal.timeout(15000) });
@@ -118,7 +152,7 @@ export function criaPredios(cena, aoCarregar) {
   }
 
   return {
-    noPredio, tampado, paraFora, lugarLivre, anda,
+    noPredio, tampado, paraFora, lugarLivre, anda, naRua, tiraDaRua,
     // chamada a cada quadro: busca de novo se o jogador se afastou; a construção onde ele "está" não tapa nada
     atualiza(eu, origem) {
       lista.forEach((p) => { p.meu = dentroDe(p, eu.x, eu.y); p.g.visible = !p.meu; });
@@ -138,15 +172,21 @@ export function criaPredios(cena, aoCarregar) {
     // contornos no mapinha (ctx já está no centro do círculo)
     desenha(ctx, eu, frente, alcance, R) {
       ctx.save(); ctx.beginPath(); ctx.arc(0, 0, R - 1, 0, 7); ctx.clip();
-      ctx.fillStyle = 'rgba(170,190,215,.42)';
-      lista.forEach((p) => {
-        if (p.max[0] < eu.x - alcance || p.min[0] > eu.x + alcance || p.max[1] < eu.y - alcance || p.min[1] > eu.y + alcance) return;
+      const tracado = (pts) => {
         ctx.beginPath();
-        p.pts.forEach(([x, z], i) => {
+        pts.forEach(([x, z], i) => {
           const dx = x - eu.x, dz = z - eu.y, k = Math.hypot(dx, dz) / alcance * R, a = Math.atan2(dz, dx) - frente;
           ctx[i ? 'lineTo' : 'moveTo'](Math.sin(a) * k, -Math.cos(a) * k);
         });
-        ctx.fill();
+      };
+      ctx.strokeStyle = 'rgba(255,255,255,.22)';
+      ruas.forEach((v) => { ctx.lineWidth = v.meia * 2 / alcance * R; tracado(v.pts); ctx.stroke(); });
+      ctx.fillStyle = 'rgba(255,255,255,.16)';
+      patios.forEach((p) => { tracado(p.pts); ctx.fill(); });
+      ctx.fillStyle = 'rgba(170,190,215,.42)';
+      lista.forEach((p) => {
+        if (p.max[0] < eu.x - alcance || p.min[0] > eu.x + alcance || p.max[1] < eu.y - alcance || p.min[1] > eu.y + alcance) return;
+        tracado(p.pts); ctx.fill();
       });
       ctx.restore();
     }
