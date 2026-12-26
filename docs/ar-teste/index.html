@@ -531,7 +531,6 @@ function mudaLugar(pos, obj) {
 }
 // o mapa das construções chegou: tira de dentro ou de trás delas o que já estava colocado
 function arrumaLugares() {
-  predios.seguraFora(eu);
   if (alvo) predios.tiraDaRua(predios.paraFora(alvo), eu);
   [[tendaPos, tendaObj], [mamonaPos, mamonaObj]].forEach(([pos, obj]) => {
     if (pos && (predios.noPredio(pos.x, pos.y, folgaDe(obj)) || predios.naRua(pos.x, pos.y, 1) || predios.tampado(eu, pos.x, pos.y))) mudaLugar(pos, obj);
@@ -849,7 +848,6 @@ function laco() {
     eu.lerp(estimada, 1 - Math.exp(-dt * 5));
   }
   passosNovos = 0;
-  predios.seguraFora(eu, antes); // o jogo é ao ar livre: se o GPS puser você dentro de um prédio, é erro dele
   const passo = eu.distanceTo(antes);
   velocidade += ((dt ? passo / dt : 0) - velocidade) * Math.min(1, dt * 4);
   camera.position.set(eu.x, OLHO, eu.y);

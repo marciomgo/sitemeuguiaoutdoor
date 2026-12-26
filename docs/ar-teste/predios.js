@@ -28,19 +28,19 @@ export function criaPredios(cena, aoCarregar) {
     const dx = bx - ax, dz = bz - az, k = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
     return [ax + dx * k, az + dz * k];
   }
-  const predioEm = (x, z) => vazios.some((v) => dentroDe(v, x, z)) ? undefined : lista.find((p) => dentroDe(p, x, z));
+  const predioEm = (x, z, todos) => vazios.some((v) => dentroDe(v, x, z)) ? undefined : lista.find((p) => (todos || !p.meu) && dentroDe(p, x, z));
   // o ponto está dentro de alguma construção (ou a menos de "folga" metros de uma parede)?
-  function noPredio(x, z, folga = 0) {
-    if (predioEm(x, z)) return true;
+  function noPredio(x, z, folga = 0, todos = false) {
+    if (predioEm(x, z, todos)) return true;
     return lista.some((p) => {
-      if (x < p.min[0] - folga || x > p.max[0] + folga || z < p.min[1] - folga || z > p.max[1] + folga) return false;
+      if ((!todos && p.meu) || x < p.min[0] - folga || x > p.max[0] + folga || z < p.min[1] - folga || z > p.max[1] + folga) return false;
       return folga > 0 && p.pts.some((a, i) => { if (!i) return false; const [px, pz] = maisPerto(x, z, p.pts[i - 1], a); return Math.hypot(px - x, pz - z) < folga; });
     });
   }
   const lado = (ax, az, bx, bz, cx, cz) => (bx - ax) * (cz - az) - (bz - az) * (cx - ax);
   // tem parede entre o jogador e o lugar (x, z)?
   function tampado(eu, x, z) {
-    return lista.some((p) => p.pts.some(([bx, bz], i) => {
+    return lista.some((p) => !p.meu && p.pts.some(([bx, bz], i) => {
       if (!i) return false;
       const [ax, az] = p.pts[i - 1];
       return lado(eu.x, eu.y, x, z, ax, az) * lado(eu.x, eu.y, x, z, bx, bz) < 0 && lado(ax, az, bx, bz, eu.x, eu.y) * lado(ax, az, bx, bz, x, z) < 0;
@@ -58,19 +58,6 @@ export function criaPredios(cena, aoCarregar) {
     }
     return pos;
   }
-  // o jogador não entra em prédio: fica na calçada, do lado em que estava
-  // Ele é encostado sempre na mesma distância da parede: se empurrasse para mais longe, a imagem tremeria.
-  function seguraFora(pos, antes) {
-    const M = .8;
-    for (let vez = 0; vez < 3 && noPredio(pos.x, pos.y, M - .001); vez++) {
-      let c = null, menor = 1e9;
-      lista.forEach((p) => p.pts.forEach((a, i) => { if (!i) return; const q = maisPerto(pos.x, pos.y, p.pts[i - 1], a), d = Math.hypot(q[0] - pos.x, q[1] - pos.y); if (d < menor) { menor = d; c = q; } }));
-      if (menor < .0001) { if (antes) pos.copy(antes); return; }
-      const sinal = predioEm(pos.x, pos.y) ? -1 : 1; // para o lado de fora da parede
-      pos.set(c[0] + (pos.x - c[0]) / menor * M * sinal, c[1] + (pos.y - c[1]) / menor * M * sinal);
-    }
-    if (antes && !predioEm(antes.x, antes.y) && tampado(antes, pos.x, pos.y)) pos.copy(antes); // não pula para o outro lado
-  }
   // ---------- ruas e estacionamentos ----------
   function naRua(x, z, folga = 0) {
     return ruas.some((v) => v.pts.some((b, i) => { if (!i) return false; const [px, pz] = maisPerto(x, z, v.pts[i - 1], b); return Math.hypot(px - x, pz - z) < v.meia + folga; }))
@@ -80,11 +67,11 @@ export function criaPredios(cena, aoCarregar) {
   // para chegar lá precisa atravessar uma rua? (via interna, "service", não conta)
   function atravessaRua(eu, x, z) { return ruas.some((v) => v.publica && v.pts.some((b, i) => i && cruzam(eu, x, z, v.pts[i - 1], b))); }
   // um lugar bom para colocar tenda, mamoneira ou ponto
-  const serve = (x, z, folga = 1.2) => !noPredio(x, z, folga) && !naRua(x, z, 1);
+  const serve = (x, z, folga = 1.2) => !noPredio(x, z, folga, true) && !naRua(x, z, 1);
   // um lugar à vista, a uns "r" metros, o mais perto possível da direção "ang"
   function lugarLivre(eu, ang, r, folga = 1.2) {
     for (const rigor of [2, 1]) { // primeiro sem atravessar rua; se não der, só fora de rua, prédio e carro
-      for (const escala of [1, .7, .45]) {
+      for (const escala of [1, .7, 1.4, .45, 2]) { // se perto não der, procura mais longe
         for (const giro of [0, .35, -.35, .7, -.7, 1.1, -1.1, 1.6, -1.6, 2.3, -2.3, 3.14]) {
           const x = eu.x + Math.cos(ang + giro) * r * escala, z = eu.y + Math.sin(ang + giro) * r * escala;
           if (serve(x, z, folga) && !tampado(eu, x, z) && (rigor < 2 || !atravessaRua(eu, x, z))) return new THREE.Vector2(x, z);
@@ -119,6 +106,16 @@ export function criaPredios(cena, aoCarregar) {
     }
   }
 
+  // entrou no contorno: aquele prédio para de tapar; só volta a tapar a 3 m dele, para não ficar piscando
+  function marcaMeu(eu) {
+    const patio = vazios.some((v) => dentroDe(v, eu.x, eu.y));
+    lista.forEach((p) => {
+      if (!patio && dentroDe(p, eu.x, eu.y)) p.meu = true;
+      else if (p.meu && !p.pts.some((a, i) => { if (!i) return false; const [x, z] = maisPerto(eu.x, eu.y, p.pts[i - 1], a); return Math.hypot(x - eu.x, z - eu.y) < 3; })) p.meu = false;
+      p.g.visible = !p.meu;
+    });
+  }
+
   // ---------- busca e montagem ----------
   function monta(elementos, origem) {
     grupo.children.forEach((g) => g.children.forEach((o) => o.geometry.dispose()));
@@ -150,7 +147,7 @@ export function criaPredios(cena, aoCarregar) {
         const g = new THREE.Group(); g.add(tapa, cor, borda); grupo.add(g);
         const xs = pts.map((q) => q[0]), zs = pts.map((q) => q[1]);
         const fechado = pts.length > 3 && Math.hypot(xs[0] - xs.at(-1), zs[0] - zs.at(-1)) < .3;
-        const item = { pts, fechado: fechado && role !== 'inner', min: [Math.min(...xs), Math.min(...zs)], max: [Math.max(...xs), Math.max(...zs)] };
+        const item = { pts, g, meu: false, fechado: fechado && role !== 'inner', min: [Math.min(...xs), Math.min(...zs)], max: [Math.max(...xs), Math.max(...zs)] };
         lista.push(item);
         if (role === 'inner') vazios.push({ ...item, fechado });
       });
@@ -169,9 +166,10 @@ export function criaPredios(cena, aoCarregar) {
   }
 
   return {
-    noPredio, tampado, paraFora, lugarLivre, anda, naRua, tiraDaRua, seguraFora,
+    noPredio, tampado, paraFora, lugarLivre, anda, naRua, tiraDaRua,
     // chamada a cada quadro: busca de novo se o jogador se afastou
     atualiza(eu, origem) {
+      marcaMeu(eu);
       if (!origem || !origem.lat || buscando || performance.now() - ultimaBusca < 20000) return;
       if (centro && Math.hypot(eu.x - centro.x, eu.y - centro.y) < 50) return;
       buscando = true; ultimaBusca = performance.now();
