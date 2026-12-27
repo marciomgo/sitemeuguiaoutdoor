@@ -42,8 +42,6 @@
   #rumos button.sel { border-color: var(--cor); box-shadow: 0 0 0 2px var(--cor), 0 3px 8px rgba(0,0,0,.4); }
   #paredes { position: fixed; right: 12px; top: calc(166px + env(safe-area-inset-top)); z-index: 4; display: none; font: 800 10px system-ui; border: 2px solid transparent; border-radius: 999px; padding: 5px 10px; background: rgba(12,20,30,.74); color: #fff; touch-action: manipulation; }
   #paredes[aria-pressed="true"] { border-color: #4aa3ff; background: #1c4f86; }
-  #trex { position: fixed; right: 12px; top: calc(196px + env(safe-area-inset-top)); z-index: 4; display: none; align-items: center; gap: 5px; font: 800 11px system-ui; border: 0; border-radius: 999px; padding: 7px 11px; background: #ffd23f; color: #221a00; touch-action: manipulation; }
-  #trex.girando::before { content: ""; width: 11px; height: 11px; border: 2px solid #221a00; border-right-color: transparent; border-radius: 50%; animation: gira .8s linear infinite; }
   @keyframes gira { to { transform: rotate(360deg); } }
   .tela p.credito { font-size: 11px; opacity: .7; }
   #cortina { position: fixed; inset: 0; z-index: 8; background: #000; opacity: 0; pointer-events: none; transition: opacity .3s; }
@@ -74,7 +72,6 @@
   <button type="button" data-rumo="mamona" style="--cor:#ff9d3b"><img src="../natal/mamona.png" alt="">Mamona</button>
 </div>
 <button id="paredes" type="button" aria-pressed="false">Ver paredes</button>
-<button id="trex" type="button">🦖 T. rex</button>
 <div id="dano"></div>
 <button id="entrar" class="bt-jogo" type="button">⛺ Entrar na tenda</button>
 <button id="sair" class="bt-jogo" type="button">Sair da tenda</button>
@@ -149,7 +146,7 @@ const anel = new THREE.Mesh(new THREE.RingGeometry(1.2, 1.5, 48), liso(0xffd23f,
 const geoTraco = new THREE.PlaneGeometry(.16, .7); geoTraco.rotateX(-Math.PI / 2); // comprido no eixo z
 const rastro = Array.from({ length: 24 }, () => { const m = new THREE.Mesh(geoTraco, liso(0xffd23f, .45)); m.visible = false; cena.add(m); return m; });
 
-const trex = criaTrex({ cena, camera, eu, predios, botao: $('trex'), aoMudar: () => { segundos = somaFps = 0; piorFps = 999; } });
+const trex = criaTrex({ cena, camera, eu, predios, levaDano: () => levaDano(), aoMudar: () => { segundos = somaFps = 0; piorFps = 999; } });
 
 // ---------- sensores de giro e bússola ----------
 const euler = new THREE.Euler(), qTela = new THREE.Quaternion(), qEmPe = new THREE.Quaternion(-Math.SQRT1_2, 0, 0, Math.SQRT1_2), eixoZ = new THREE.Vector3(0, 0, 1);
@@ -249,7 +246,7 @@ function chegou() {
 }
 $('btProximo').addEventListener('click', () => {
   $('chegada').style.display = 'none';
-  if (vidas <= 0) { vidas = 3; mamonas = 100; bichos.forEach((b, i) => recolhe(b, 5 + i * 6)); pequenos.forEach((b, i) => recolhePequeno(b, 8 + i * 6)); return; }
+  if (vidas <= 0) { vidas = 3; mamonas = 100; bichos.forEach((b, i) => recolhe(b, 5 + i * 6)); pequenos.forEach((b, i) => recolhePequeno(b, 8 + i * 6)); trex.recolhe(12); return; }
   criaPonto((Math.random() < .5 ? -1 : 1) * (.8 + Math.random()));
 });
 
@@ -536,6 +533,7 @@ function arrumaLugares() {
     if (pos && (predios.noPredio(pos.x, pos.y, folgaDe(obj)) || predios.naRua(pos.x, pos.y, 1) || predios.tampado(eu, pos.x, pos.y))) mudaLugar(pos, obj);
   });
   bichos.forEach((b) => { if (b.vivo && predios.noPredio(b.pos.x, b.pos.y)) recolhe(b, 1); });
+  const rex = trex.posicao(); if (rex && predios.noPredio(rex.x, rex.y)) trex.recolhe(1);
   pequenos.forEach((b) => { if (b.vivo && predios.noPredio(b.pos.x, b.pos.y)) recolhePequeno(b, 1); });
 }
 
@@ -618,8 +616,8 @@ function avisoSala(texto, volta) {
 }
 function cortina(depois) { $('cortina').style.opacity = 1; setTimeout(() => { depois(); $('cortina').style.opacity = 0; }, 320); }
 function mostraParque(sim) {
-  ['radar', 'mira', 'estado', 'paredes', 'desempenho', 'trex'].forEach((id) => { $(id).style.display = sim ? '' : 'none'; });
-  if (sim) { $('radar').style.display = $('mira').style.display = $('paredes').style.display = $('desempenho').style.display = 'block'; $('trex').style.display = 'flex'; }
+  ['radar', 'mira', 'estado', 'paredes', 'desempenho'].forEach((id) => { $(id).style.display = sim ? '' : 'none'; });
+  if (sim) { $('radar').style.display = $('mira').style.display = $('paredes').style.display = $('desempenho').style.display = 'block'; }
   ['distancia', 'etiqueta'].forEach((id) => { if (!sim) $(id).style.display = 'none'; });
   $('andar').style.display = sim && teste ? 'block' : 'none';
 }
@@ -632,7 +630,7 @@ $('entrar').addEventListener('click', () => { oiDaTenda(); cortina(() => {
 }); });
 $('sair').addEventListener('click', () => { calaDuende(); cortina(() => {
   dentro = false; $('sair').style.display = $('avisoSala').style.display = 'none'; mostraParque(true);
-  bichos.forEach((b, i) => { if (b.pronto) recolhe(b, 5 + i * 8); }); pequenos.forEach((b, i) => recolhePequeno(b, 8 + i * 8)); // dá um respiro na saída
+  bichos.forEach((b, i) => { if (b.pronto) recolhe(b, 5 + i * 8); }); pequenos.forEach((b, i) => recolhePequeno(b, 8 + i * 8)); trex.recolhe(12); // dá um respiro na saída
 }); });
 const raio = new THREE.Raycaster(), dedo = new THREE.Vector2();
 function tocaSala(e) {
@@ -795,6 +793,7 @@ function desenhaRadar(fx, fz) {
   if (alvo) bolinha(alvo.x, alvo.y, '#ffd23f', 8);
   if (mamonaPos) bolinha(mamonaPos.x, mamonaPos.y, COR_RUMO.mamona, 7);
   [...bichos, ...pequenos].forEach((b) => { if (b.vivo) bolinha(b.pos.x, b.pos.y, '#ff4b3a', 6); });
+  const rex = trex.posicao(); if (rex) bolinha(rex.x, rex.y, '#ff4b3a', 10);
   if (tendaPos) { // cruz verde: a tenda de cura
     const dx = tendaPos.x - eu.x, dz = tendaPos.y - eu.y, a = Math.atan2(dz, dx) - frente, k = Math.min(Math.hypot(dx, dz) / ALCANCE, .92) * R, x = Math.sin(a) * k, y = -Math.cos(a) * k;
     r2.fillStyle = '#5ee07a'; r2.fillRect(x - 7, y - 2.5, 14, 5); r2.fillRect(x - 2.5, y - 7, 5, 14);
@@ -895,7 +894,7 @@ function laco() {
   if (conversou && alvo && alvo.distanceTo(eu) > CHEGOU_M + 4) { conversou = false; calaDuende(); }
   $('rumos').style.display = 'flex'; $('municao').style.display = 'flex'; pintaMunicao(); colheMamonas(dt);
   andaBichos(dt, t);
-  trex.anda(dt);
+  trex.anda(dt, $('chegada').style.display === 'flex' || $('fala').style.display === 'block' || !origem);
   $('mira').classList.toggle('alvo', !!alvoNaMira());
   camera.getWorldDirection(vFrente);
   desenhaRadar(fx, fz);
@@ -941,7 +940,7 @@ $('btIniciar').addEventListener('click', async () => {
     await cam.play(); temCamera = true;
   } catch (e) { console.warn(e); }
   try { await navigator.wakeLock.request('screen'); } catch (e) { /* sem suporte: a tela pode apagar */ }
-  $('inicio').style.display = 'none'; $('radar').style.display = $('mira').style.display = 'block'; estilingue.visible = true; $('vidas').style.display = $('paredes').style.display = $('desempenho').style.display = 'block'; $('trex').style.display = 'flex';
+  $('inicio').style.display = 'none'; $('radar').style.display = $('mira').style.display = 'block'; estilingue.visible = true; $('vidas').style.display = $('paredes').style.display = $('desempenho').style.display = 'block';
   ligado = true;
   laco();
 });
