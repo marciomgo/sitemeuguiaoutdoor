@@ -12,6 +12,7 @@ export function criaPredios(cena, aoCarregar) {
   const invisivel = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide }); // só tapa: não pinta nada
   const tinta = new THREE.MeshBasicMaterial({ color: 0x4aa3ff, transparent: true, opacity: .3, depthWrite: false, side: THREE.DoubleSide });
   const risco = new THREE.LineBasicMaterial({ color: 0xbfe0ff });
+  let area = null; // num parque mapeado: só se joga dentro da área dele
   let lista = [], vazios = [], ruas = [], patios = [], centro = null, buscando = false, ultimaBusca = -1e9, visivel = false;
 
   // ---------- geometria no chão ----------
@@ -67,7 +68,7 @@ export function criaPredios(cena, aoCarregar) {
   // para chegar lá precisa atravessar uma rua? (via interna, "service", não conta)
   function atravessaRua(eu, x, z) { return ruas.some((v) => v.publica && v.pts.some((b, i) => i && cruzam(eu, x, z, v.pts[i - 1], b))); }
   // um lugar bom para colocar tenda, mamoneira ou ponto
-  const serve = (x, z, folga = 1.2) => !noPredio(x, z, folga, true) && !naRua(x, z, 1);
+  const serve = (x, z, folga = 1.2) => (!area || area.naArea(x, z)) && !noPredio(x, z, folga, true) && !naRua(x, z, 1);
   // um lugar à vista, a uns "r" metros, o mais perto possível da direção "ang"
   function lugarLivre(eu, ang, r, folga = 1.2) {
     for (const rigor of [2, 1]) { // primeiro sem atravessar rua; se não der, só fora de rua, prédio e carro
@@ -78,7 +79,8 @@ export function criaPredios(cena, aoCarregar) {
         }
       }
     }
-    return paraFora(new THREE.Vector2(eu.x + Math.cos(ang) * r, eu.y + Math.sin(ang) * r));
+    const resto = new THREE.Vector2(eu.x + Math.cos(ang) * r, eu.y + Math.sin(ang) * r);
+    return paraFora(area ? resto.set(...area.maisPerto(resto.x, resto.y)) : resto);
   }
   // um lugar fixo que caiu em rua ou estacionamento vai para o canto livre mais próximo
   function tiraDaRua(pos, eu) {
@@ -100,6 +102,7 @@ export function criaPredios(cena, aoCarregar) {
     for (const giro of [0, .7 * l, 1.4 * l, 2 * l, -.7 * l, -1.4 * l, -2 * l]) {
       const c = Math.cos(a + giro), s = Math.sin(a + giro);
       if (noPredio(pos.x + c * passo, pos.y + s * passo, f) || noPredio(pos.x + c * (passo + .5), pos.y + s * (passo + .5))) continue;
+      if (area && area.naArea(pos.x, pos.y) && !area.naArea(pos.x + c * passo, pos.y + s * passo)) continue; // não sai da área de jogo
       pos.x += c * passo; pos.y += s * passo;
       if (giro) ladoDoDesvio.set(pos, Math.sign(giro));
       return;
@@ -166,7 +169,8 @@ export function criaPredios(cena, aoCarregar) {
   }
 
   return {
-    noPredio, tampado, paraFora, lugarLivre, anda, naRua, tiraDaRua,
+    noPredio, tampado, paraFora, lugarLivre, anda, naRua, tiraDaRua, serve,
+    limita(nova) { area = nova; },
     // chamada a cada quadro: busca de novo se o jogador se afastou
     atualiza(eu, origem) {
       marcaMeu(eu);

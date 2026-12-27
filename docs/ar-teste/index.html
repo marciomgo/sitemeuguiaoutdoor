@@ -84,13 +84,14 @@
 <div class="tela" id="inicio">
   <h1>Siga o Mineu</h1>
   <p>Ande até o ponto. Olhe o mapinha para achar os bichos, mire a câmera e toque para atirar.</p>
-  <p>Onde estão os pontos:</p>
+  <p id="ondePontos">Onde estão os pontos:</p>
   <div id="opcoes">
     <button type="button" data-m="0" aria-pressed="true">Em casa</button>
     <button type="button" data-m="20" aria-pressed="false">20 m</button>
     <button type="button" data-m="40" aria-pressed="false">40 m</button>
   </div>
   <button id="btIniciar" type="button">Começar</button>
+  <p id="deFora" hidden><a href="#" style="color:#ffd23f">Não estou no parque: testar daqui</a></p>
   <p>Teste ao ar livre, segurando o celular em pé. Olhe sempre por onde anda.</p>
   <p class="credito">Dinossauro: “T. rex” de Bake3D (bake3d.ai), licença CC BY 4.0.</p>
 </div>
@@ -108,6 +109,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { tendaHospital, mamoneira } from '../natal-props.js';
 import { criaPredios } from './predios.js';
+import { carregaParque } from './parque.js';
 import { criaTrex } from './trex.js';
 import { clone as clonaEsqueleto } from 'three/addons/utils/SkeletonUtils.js';
 
@@ -132,7 +134,18 @@ const cena = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(66, 1, 0.1, 600);
 cena.add(new THREE.HemisphereLight(0xffffff, 0x445533, 2.4));
 const predios = criaPredios(cena, arrumaLugares);
-$('paredes').addEventListener('click', () => { const sim = $('paredes').getAttribute('aria-pressed') !== 'true'; $('paredes').setAttribute('aria-pressed', sim); predios.mostra(sim); });
+// ?parque=germania: joga dentro da área já mapeada do parque
+const pedido = new URLSearchParams(location.search).get('parque');
+let parque = null, longe = 0;
+if (pedido) {
+  $('ondePontos').textContent = 'Abrindo o parque...'; $('opcoes').style.display = 'none'; $('btIniciar').disabled = true;
+  carregaParque(pedido, cena).then((p) => {
+    parque = p; predios.limita(p);
+    $('ondePontos').textContent = p.nome + ': os pontos ficam dentro da área de jogo.'; $('btIniciar').disabled = false;
+    if (!teste) { $('deFora').hidden = false; $('deFora').firstElementChild.href = '?parque=' + pedido + '&teste=1'; }
+  }).catch((e) => { console.error(e); $('ondePontos').textContent = 'Não consegui abrir esse parque.'; });
+}
+$('paredes').addEventListener('click', () => { const sim = $('paredes').getAttribute('aria-pressed') !== 'true'; $('paredes').setAttribute('aria-pressed', sim); predios.mostra(sim); if (parque) parque.mostra(sim); });
 
 const liso = (cor, op) => new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide });
 // o ponto: coluna de luz, cristal girando e anel no chão
@@ -214,6 +227,7 @@ function ligaGPS() {
     precisao = accuracy;
     if (!origem) {
       if (accuracy > 60) return; // em casa o sinal é fraco
+      if (parque) { origem = parque.origem; gps.set(...metros(origem, lat, lng)); eu.copy(gps); estimada.copy(gps); return; }
       origem = { lat, lng };
       if (dist === 0) { // em casa: se estiver longe demais, cria pontos por perto
         if (Math.hypot(...metros(CASA, lat, lng)) < 300) origem = CASA; else { dist = 30; avisoTeste = ''; }
@@ -224,12 +238,16 @@ function ligaGPS() {
 }
 let avisoTeste = '';
 function modoTeste(texto) { teste = true; avisoTeste = texto; const local = (new URLSearchParams(location.search).get('local') || '').split(',').map(Number);
-  origem = local[0] ? { lat: local[0], lng: local[1] } : dist === 0 ? CASA : { lat: 0, lng: 0 }; $('andar').style.display = 'block'; }
+  if (parque) { origem = parque.origem; if (local[0]) gps.set(...metros(origem, ...local)); eu.copy(gps); estimada.copy(gps); }
+  else origem = local[0] ? { lat: local[0], lng: local[1] } : dist === 0 ? CASA : { lat: 0, lng: 0 }; $('andar').style.display = 'block'; }
 
 // ---------- o ponto ----------
 let esperaBussola = 0;
 function criaPonto(girar) {
-  if (dist === 0) {
+  if (parque) {
+    camera.getWorldDirection(vFrente);
+    alvo = parque.sorteiaPonto(eu, Math.atan2(vFrente.z, vFrente.x) + girar, predios.serve) || predios.lugarLivre(eu, Math.atan2(vFrente.z, vFrente.x) + girar, 30);
+  } else if (dist === 0) {
     let p;
     do { p = PONTOS_CASA[proximoCasa++ % PONTOS_CASA.length]; alvo = new THREE.Vector2(...metros(CASA, p[0], p[1])); } while (alvo.distanceTo(eu) < CHEGOU_M + 4);
     predios.tiraDaRua(predios.paraFora(alvo), eu);
@@ -476,7 +494,7 @@ function estoura(pos, cor) {
   }
 }
 function andaBichos(dt, t) {
-  const pausado = $('chegada').style.display === 'flex' || $('fala').style.display === 'block' || !origem;
+  const pausado = $('chegada').style.display === 'flex' || $('fala').style.display === 'block' || !origem || !!longe;
   bichos.forEach((b) => {
     if (pausado || !b.pronto) return;
     if (!b.vivo) { if ((b.espera -= dt) <= 0) nasce(b); return; }
@@ -783,6 +801,7 @@ function desenhaRadar(fx, fz) {
     const dx = x - eu.x, dz = z - eu.y, d = Math.hypot(dx, dz), a = Math.atan2(dz, dx) - frente, k = Math.min(d / ALCANCE, .92) * R;
     r2.fillStyle = cor; r2.beginPath(); r2.arc(Math.sin(a) * k, -Math.cos(a) * k, tam, 0, 7); r2.fill();
   };
+  if (parque) parque.desenha(r2, eu, frente, ALCANCE, R);
   predios.desenha(r2, eu, frente, ALCANCE, R);
   const dst = destino();
   if (dst) { // linha tracejada até onde você está indo
@@ -852,7 +871,8 @@ function laco() {
   camera.position.set(eu.x, OLHO, eu.y);
   predios.atualiza(eu, origem);
 
-  if (!alvo && origem && $('chegada').style.display !== 'flex' && !ponto.visible) {
+  longe = parque && origem ? parque.distanciaDeFora(eu.x, eu.y) : 0; // fora do parque nada aparece
+  if (!alvo && origem && !longe && $('chegada').style.display !== 'flex' && !ponto.visible) {
     esperaBussola += dt;
     if (teste || temBussola || esperaBussola > 4) { eu.copy(gps); estimada.copy(gps); criaPonto(0); }
   }
@@ -894,7 +914,7 @@ function laco() {
   if (conversou && alvo && alvo.distanceTo(eu) > CHEGOU_M + 4) { conversou = false; calaDuende(); }
   $('rumos').style.display = 'flex'; $('municao').style.display = 'flex'; pintaMunicao(); colheMamonas(dt);
   andaBichos(dt, t);
-  trex.anda(dt, $('chegada').style.display === 'flex' || $('fala').style.display === 'block' || !origem);
+  trex.anda(dt, $('chegada').style.display === 'flex' || $('fala').style.display === 'block' || !origem || !!longe);
   $('mira').classList.toggle('alvo', !!alvoNaMira());
   camera.getWorldDirection(vFrente);
   desenhaRadar(fx, fz);
@@ -906,6 +926,7 @@ function laco() {
   estilingue.position.y = -.1 - (velocidade > .5 ? Math.abs(Math.sin(fase)) * .008 : 0);
 
   $('estado').textContent = [
+    longe ? 'Vá até o ' + parque.nome + ': faltam ' + (longe > 999 ? (longe / 1000).toFixed(1) + ' km' : Math.round(longe) + ' m') : '',
     avisoTeste || (origem ? 'GPS ±' + Math.round(precisao) + ' m' : 'Procurando GPS' + (precisao ? ' (±' + Math.round(precisao) + ' m)' : '') + '...'),
     temCamera ? '' : 'sem câmera',
     !temSensor ? 'arraste para olhar' : temBussola ? '' : 'sem bússola'
