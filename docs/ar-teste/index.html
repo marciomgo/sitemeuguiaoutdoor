@@ -95,7 +95,7 @@
   </div>
   <button id="btIniciar" type="button">Começar</button>
   <p>Teste ao ar livre, segurando o celular em pé. Olhe sempre por onde anda.</p>
-  <p class="credito">Dinossauro: “T. rex” de Bake3D (bake3d.ai), licença CC BY 4.0.</p>
+  <p class="credito">Dinossauro: “Tyrannosaurus Rex” de vinish.dev, licença CC BY 4.0.</p>
 </div>
 
 <div class="tela" id="chegada">
@@ -149,7 +149,8 @@ const anel = new THREE.Mesh(new THREE.RingGeometry(1.2, 1.5, 48), liso(0xffd23f,
 const geoTraco = new THREE.PlaneGeometry(.16, .7); geoTraco.rotateX(-Math.PI / 2); // comprido no eixo z
 const rastro = Array.from({ length: 24 }, () => { const m = new THREE.Mesh(geoTraco, liso(0xffd23f, .45)); m.visible = false; cena.add(m); return m; });
 
-const trex = criaTrex({ cena, camera, eu, predios, botao: $('trex'), aoMudar: () => { segundos = somaFps = 0; piorFps = 999; } });
+const trex = criaTrex({ cena, camera, eu, predios, botao: $('trex'), aoMudar: () => { segundos = somaFps = 0; piorFps = 999; },
+  aviso: (texto) => aviso(texto), susto: () => { $('dano').style.opacity = 1; setTimeout(() => { $('dano').style.opacity = 0; }, 450); } });
 
 // ---------- sensores de giro e bússola ----------
 const euler = new THREE.Euler(), qTela = new THREE.Quaternion(), qEmPe = new THREE.Quaternion(-Math.SQRT1_2, 0, 0, Math.SQRT1_2), eixoZ = new THREE.Vector3(0, 0, 1);
@@ -457,6 +458,8 @@ function alvoNaMira() {
     if (d < folga && d < menor) { menor = d; melhor = b; }
   });
   pequenos.forEach((b) => { if (!b.vivo || !b.obj.visible || predios.tampado(eu, b.pos.x, b.pos.y)) return; const d = vFrente.angleTo(v.copy(b.obj.position).sub(camera.position)); if (d < 10 * RAD && d < menor) { menor = d; melhor = b; } });
+  const peito = trex.alvo();
+  if (peito) { v.copy(peito).sub(camera.position); const d = vFrente.angleTo(v); if (d < Math.max(10 * RAD, Math.atan2(1.6, v.length())) && d < menor) melhor = { obj: { position: peito.clone() } }; }
   return melhor;
 }
 function atira() {
@@ -502,7 +505,9 @@ function andaBichos(dt, t) {
     if (b) { estoura(centro(b, v), b.tipo.cor); b.fase = 'morre'; b.tempo = 0; anima(b, 'Death', true); }
     const m = !b && pequenos.find((x) => x.vivo && x.obj.visible && x.obj.position.y > 0 && x.obj.position.distanceTo(q) < .7);
     if (m) { estoura(m.obj.position, m.cor); recolhePequeno(m, 10); }
-    if (b || m || p.vida <= 0 || (q.y < 6 && predios.noPredio(q.x, q.z))) { cena.remove(p.obj); pedras.splice(i, 1); }
+    const rex = !b && !m && trex.acerta(q);
+    if (rex) estoura(q, 0x8aa84a);
+    if (rex || b || m || p.vida <= 0 || (q.y < 6 && predios.noPredio(q.x, q.z))) { cena.remove(p.obj); pedras.splice(i, 1); }
   }
   for (let i = faiscas.length - 1; i >= 0; i--) {
     const f = faiscas[i]; f.obj.position.addScaledVector(f.vel, dt); f.vel.y -= 3 * dt; f.vida -= dt;
